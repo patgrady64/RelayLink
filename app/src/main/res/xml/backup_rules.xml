@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content><exclude domain="sharedpref" path="caller_lens_journal.xml" /><exclude domain="sharedpref" path="caller_lens_message_drafts.xml" /><exclude domain="sharedpref" path="caller_lens_conversations.xml" /><exclude domain="sharedpref" path="caller_lens_protection.xml" /><exclude domain="sharedpref" path="caller_lens_mms_identity.xml" /><exclude domain="database" path="deep_lookup.db" /><exclude domain="database" path="deep_lookup.db-wal" /><exclude domain="database" path="deep_lookup.db-shm" /></full-backup-content>

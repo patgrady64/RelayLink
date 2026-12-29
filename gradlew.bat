@@ -1,4 +1,4 @@
-@rem CallerLens Gradle startup script for Windows
+@rem RelayLink Gradle startup script for Windows
 @echo off
 setlocal
 set APP_HOME=%~dp0

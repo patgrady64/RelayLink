@@ -12,8 +12,8 @@ android {
         applicationId = "com.pgdevhouse.callerlens"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 34
+        versionName = "0.6.13"
     }
 
     buildFeatures {
@@ -42,6 +42,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    implementation("com.googlecode.libphonenumber:libphonenumber:8.13.55")
+    implementation("com.googlecode.libphonenumber:geocoder:2.249")
+    implementation("com.googlecode.libphonenumber:carrier:1.239")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

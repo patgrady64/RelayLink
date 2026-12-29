@@ -1,6 +1,10 @@
 package com.pgdevhouse.callerlens.data
 
 import android.content.Context
+import android.content.ContentValues
+import android.app.role.RoleManager
+import com.pgdevhouse.callerlens.messaging.ordinaryProtectionPhone
+import com.pgdevhouse.callerlens.messaging.ProtectionStore
 import android.provider.BaseColumns
 import android.provider.BlockedNumberContract
 import kotlinx.coroutines.Dispatchers
@@ -12,9 +16,33 @@ data class BlockedNumberItem(
 )
 
 class BlockedNumberRepository(private val context: Context) {
+    companion object {
+        fun canManage(context: Context): Boolean = runCatching {
+            val manager = context.getSystemService(RoleManager::class.java)
+            BlockedNumberContract.canCurrentUserBlockNumbers(context) &&
+                (manager.isRoleHeld(RoleManager.ROLE_DIALER) || manager.isRoleHeld(RoleManager.ROLE_SMS))
+        }.getOrDefault(false)
 
-    suspend fun blockedNumbers(): List<BlockedNumberItem> = withContext(Dispatchers.IO) {
-        if (!BlockedNumberContract.canCurrentUserBlockNumbers(context)) return@withContext emptyList()
+        /** Android owns the hard-block policy. Do not report success unless verified. */
+        fun blockNow(context: Context, number: String): Boolean = runCatching {
+            if (!canManage(context) || !ordinaryProtectionPhone(number)) return false
+            val alreadyBlocked = BlockedNumberContract.isBlocked(context, number)
+            if (!alreadyBlocked) {
+                val values = ContentValues().apply { put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number.trim()) }
+                context.contentResolver.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI, values)
+            }
+            val blocked = BlockedNumberContract.isBlocked(context, number)
+            if (blocked && !alreadyBlocked) runCatching { ProtectionStore(context).recordSystemBlock(number, true) }
+            blocked
+        }.getOrDefault(false)
+    }
+    suspend fun block(number: String): Boolean = withContext(Dispatchers.IO) { blockNow(context, number) }
+
+
+    suspend fun blockedNumbers(): List<BlockedNumberItem> = blockedNumbersResult().orEmpty()
+
+    suspend fun blockedNumbersResult(): List<BlockedNumberItem>? = withContext(Dispatchers.IO) {
+        if (!canManage(context)) return@withContext null
 
         runCatching {
             val items = mutableListOf<BlockedNumberItem>()
@@ -47,16 +75,20 @@ class BlockedNumberRepository(private val context: Context) {
                         items += BlockedNumberItem(cursor.getLong(idIndex), number)
                     }
                 }
-            }
+            } ?: error("Blocked number provider unavailable")
             items
-        }.getOrDefault(emptyList())
+        }.getOrNull()
     }
 
-    suspend fun unblock(item: BlockedNumberItem): Boolean = withContext(Dispatchers.IO) {
-        if (!BlockedNumberContract.canCurrentUserBlockNumbers(context)) return@withContext false
+    suspend fun unblock(item: BlockedNumberItem): Boolean = unblock(item.number)
+    suspend fun unblock(number: String): Boolean = withContext(Dispatchers.IO) {
+        if (!canManage(context)) return@withContext false
 
         runCatching {
-            BlockedNumberContract.unblock(context, item.number) > 0
+            val removed = BlockedNumberContract.unblock(context, number) > 0
+            val unblocked = removed && !BlockedNumberContract.isBlocked(context, number)
+            if (unblocked) runCatching { ProtectionStore(context).recordSystemBlock(number, false) }
+            unblocked
         }.getOrDefault(false)
     }
 }

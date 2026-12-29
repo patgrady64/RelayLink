@@ -10,6 +10,7 @@ import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import android.telecom.TelecomManager
 import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
@@ -27,8 +28,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-class CallerLensInCallService : InCallService() {
+open class RelayLinkInCallService : InCallService() {
 
+    private val warnedCalls = mutableSetOf<Call>()
     private val notificationCallbacks = mutableMapOf<Call, Call.Callback>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -61,9 +63,9 @@ class CallerLensInCallService : InCallService() {
         val callback = object : Call.Callback() {
             override fun onStateChanged(call: Call, state: Int) {
                 if (state == Call.STATE_DISCONNECTED) {
-                    cancelCallNotification()
+                    refreshCallNotification()
                 } else {
-                    showCallNotification(call)
+                    refreshCallNotification()
                     if (state == Call.STATE_ACTIVE ||
                         state == Call.STATE_HOLDING ||
                         state == Call.STATE_DIALING ||
@@ -75,22 +77,24 @@ class CallerLensInCallService : InCallService() {
             }
 
             override fun onDetailsChanged(call: Call, details: Call.Details) {
-                showCallNotification(call)
+                refreshCallNotification()
             }
 
+            override fun onParentChanged(call: Call, parent: Call?) { refreshCallNotification() }
+            override fun onChildrenChanged(call: Call, children: List<Call>) { refreshCallNotification() }
+
             override fun onCallDestroyed(call: Call) {
+                warnedCalls.remove(call)
                 notificationCallbacks.remove(call)?.let { callback ->
                     runCatching { call.unregisterCallback(callback) }
                 }
                 CallSession.detach(call)
-                if (notificationCallbacks.isEmpty()) {
-                    cancelCallNotification()
-                }
+                refreshCallNotification()
             }
         }
         notificationCallbacks[call] = callback
         call.registerCallback(callback)
-        showCallNotification(call)
+        refreshCallNotification()
 
         // Android 13+ intentionally uses a heads-up notification while the
         // device is in use. For non-ringing calls, bring the ongoing-call UI
@@ -103,9 +107,10 @@ class CallerLensInCallService : InCallService() {
     }
 
     override fun onCallRemoved(call: Call) {
+        warnedCalls.remove(call)
         notificationCallbacks.remove(call)?.let(call::unregisterCallback)
         CallSession.detach(call)
-        cancelCallNotification()
+        refreshCallNotification()
         super.onCallRemoved(call)
     }
 
@@ -115,6 +120,8 @@ class CallerLensInCallService : InCallService() {
             runCatching { call.unregisterCallback(callback) }
         }
         notificationCallbacks.clear()
+        warnedCalls.clear()
+        CallSession.clear()
         serviceScope.cancel()
         statsCache.clear()
         statsLoadsInFlight.clear()
@@ -133,6 +140,16 @@ class CallerLensInCallService : InCallService() {
         CallSession.updateAudioState(audioState)
     }
 
+    override fun onCanAddCallChanged(canAddCall: Boolean) {
+        super.onCanAddCallChanged(canAddCall)
+        CallSession.refreshCapabilities()
+    }
+
+    private fun refreshCallNotification() {
+        val foreground = CallSession.foregroundCall()
+        if (foreground == null) cancelCallNotification() else showCallNotification(foreground)
+    }
+
     private fun showCallNotification(call: Call) {
         val state = currentState(call)
         if (state == Call.STATE_DISCONNECTED) {
@@ -148,9 +165,12 @@ class CallerLensInCallService : InCallService() {
         val name = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             details.contactDisplayName?.takeIf { it.isNotBlank() }
         } else null
-        val display = name
-            ?: details.callerDisplayName?.takeIf { it.isNotBlank() }
-            ?: if (usableNumber) formatPhoneNumber(number) else fallbackCallerName(presentation)
+        val journal = com.pgdevhouse.callerlens.data.JournalStore(this)
+        val remembered = if (usableNumber) journal.profile(number).identityName else null
+        val networkName = details.callerDisplayName.takeIf { details.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED }
+        val display = if (details.hasProperty(Call.Details.PROPERTY_CONFERENCE)) "Conference call" else
+            com.pgdevhouse.callerlens.data.resolveCallerIdentity(number, usableNumber, name, remembered, networkName)?.name
+                ?: if (usableNumber) formatPhoneNumber(number) else fallbackCallerName(presentation)
         val isIncoming = details.callDirection == Call.Details.DIRECTION_INCOMING
         val isRinging = state == Call.STATE_RINGING || state == Call.STATE_SIMULATED_RINGING
         val stats = numberKey?.let(statsCache::get)
@@ -172,6 +192,7 @@ class CallerLensInCallService : InCallService() {
         val answerIntent = actionPendingIntent(CallActionReceiver.ACTION_ANSWER, 11)
         val voicemailIntent = actionPendingIntent(CallActionReceiver.ACTION_VOICEMAIL, 12)
         val rejectIntent = actionPendingIntent(CallActionReceiver.ACTION_REJECT, 13)
+        val hangUpIntent = actionPendingIntent(CallActionReceiver.ACTION_HANG_UP, 14)
 
         val frequencyHeadline = if (isIncoming && isRinging && stats != null) {
             val liveCount = stats.total + 1
@@ -193,10 +214,14 @@ class CallerLensInCallService : InCallService() {
             else -> fallbackCallerName(presentation)
         }
 
-        val person = Person.Builder().setName(display).build()
+        val protection = com.pgdevhouse.callerlens.messaging.ProtectionStore(this)
+        val markedSpam = isRinging && usableNumber && !details.hasProperty(Call.Details.PROPERTY_CONFERENCE) && protection.callMarkedSpam(number)
+        if (markedSpam && warnedCalls.add(call)) serviceScope.launch(Dispatchers.IO) { runCatching { protection.recordCallWarning(number) } }
+        val notificationTitle = if (markedSpam) "Marked spam · $display" else display
+        val person = Person.Builder().setName(notificationTitle).build()
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_caller_lens)
-            .setContentTitle(display)
+            .setSmallIcon(R.drawable.ic_relay_link)
+            .setContentTitle(notificationTitle)
             .setContentText(notificationBody)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -218,20 +243,20 @@ class CallerLensInCallService : InCallService() {
                     NotificationCompat.CallStyle.forIncomingCall(person, rejectIntent, answerIntent)
                 )
             } else {
-                // CallerLensInCallService is bound by Telecom, but it is not a foreground
+                // RelayLinkInCallService is bound by Telecom, but it is not a foreground
                 // service. Android rejects CallStyle.forOngoingCall() in that situation
                 // unless the notification also uses a full-screen intent. A normal ongoing
                 // notification is sufficient here and avoids crashing as soon as the call
                 // becomes active.
-                builder.addAction(0, "Hang up", rejectIntent)
+                builder.addAction(0, "Hang up", hangUpIntent)
             }
         } else {
-            if (state == Call.STATE_RINGING) {
+            if (isRinging) {
                 builder.addAction(0, "Answer", answerIntent)
                 builder.addAction(0, "Voicemail", voicemailIntent)
                 builder.addAction(0, "Reject", rejectIntent)
             } else {
-                builder.addAction(0, "Hang up", rejectIntent)
+                builder.addAction(0, "Hang up", hangUpIntent)
             }
         }
 
@@ -244,7 +269,7 @@ class CallerLensInCallService : InCallService() {
 
         serviceScope.launch {
             val stats = runCatching {
-                CallLogRepository(this@CallerLensInCallService).statsFor(number, RECENT_HISTORY_DAYS)
+                CallLogRepository(this@RelayLinkInCallService).statsFor(number, RECENT_HISTORY_DAYS)
             }.getOrDefault(NumberStats(days = RECENT_HISTORY_DAYS))
 
             statsLoadsInFlight.remove(numberKey)
@@ -253,7 +278,7 @@ class CallerLensInCallService : InCallService() {
             val stillLive = notificationCallbacks.containsKey(call) &&
                 runCatching { currentState(call) != Call.STATE_DISCONNECTED }.getOrDefault(false)
             if (stillLive) {
-                showCallNotification(call)
+                refreshCallNotification()
             }
         }
     }
@@ -312,7 +337,7 @@ class CallerLensInCallService : InCallService() {
                 "Incoming and ongoing calls",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "CallerLens call controls"
+                description = "RelayLink call controls"
                 setSound(null, null)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
@@ -331,3 +356,6 @@ class CallerLensInCallService : InCallService() {
         private const val RECENT_HISTORY_DAYS = 7
     }
 }
+
+/** Legacy Android component name retained so existing Phone-role bindings keep working. */
+class CallerLensInCallService : RelayLinkInCallService()

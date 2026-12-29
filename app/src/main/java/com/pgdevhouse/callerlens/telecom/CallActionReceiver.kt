@@ -15,12 +15,14 @@ class CallActionReceiver : BroadcastReceiver() {
                 })
             }
             ACTION_REJECT -> CallSession.reject()
+            ACTION_HANG_UP -> CallSession.hangUp()
             ACTION_VOICEMAIL -> CallSession.sendToVoicemail()
         }
     }
 
     companion object {
         const val ACTION_ANSWER = "com.pgdevhouse.callerlens.action.ANSWER"
+        const val ACTION_HANG_UP = "com.pgdevhouse.callerlens.action.HANG_UP"
         const val ACTION_REJECT = "com.pgdevhouse.callerlens.action.REJECT"
         const val ACTION_VOICEMAIL = "com.pgdevhouse.callerlens.action.VOICEMAIL"
     }

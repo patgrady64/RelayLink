@@ -1,0 +1,50 @@
+package com.pgdevhouse.callerlens.messaging
+
+fun main() {
+    var count = 0
+    fun test(label: String, ok: Boolean) { check(ok) { label }; count++; println("PASS: $label") }
+    val safe = assessSpam("Hey, see you at dinner!")
+    val link = assessSpam("Here is the link: https://example.com")
+    val fraud = assessSpam("URGENT final notice: unpaid toll. Pay now at http://toll-check.example")
+    val otp = assessSpam("Your verification code is 654321. Do not share it.")
+    val protected = assessSpam("Urgent appointment notice: pay now at http://appointment.example")
+    val suspiciousCredential = assessSpam("Verify your account immediately at https://bit.ly/example")
+    val prize = assessSpam("You won! https://example.com")
+    val on = SpamOptions(quarantine = true)
+    fun decide(a: SpamAssessment, options: SpamOptions = on, trusted: Boolean = false, manual: Boolean = false,
+        direct: Boolean = true, known: Boolean? = false, ordinary: Boolean = true) =
+        protectionAction(options, a, trusted, manual, direct, known, ordinary)
+    test("Normal conversation has no risk", safe.score == 0 && decide(safe) == ProtectionAction.ALLOW)
+    test("Ordinary HTTPS link alone not spam", link.score == 1 && decide(link) == ProtectionAction.ALLOW)
+    test("Combined signals produce specific reasons", fraud.score >= 6 && fraud.reasons.size >= 4)
+    test("Default is warnings only", decide(fraud, SpamOptions()) == ProtectionAction.WARN)
+    test("Opt-in filters unknown direct numbers", decide(fraud) == ProtectionAction.REVIEW)
+    test("Off switch disables automatic checks", decide(fraud, on.copy(enabled = false)) == ProtectionAction.ALLOW)
+    test("Trust bypasses heuristic", decide(fraud, trusted = true) == ProtectionAction.ALLOW)
+    test("Known contacts warn rather than quarantine", decide(fraud, known = true) == ProtectionAction.WARN)
+    test("Missing contact access warns rather than quarantine", decide(fraud, known = null) == ProtectionAction.WARN)
+    test("Group MMS never quarantined automatically", decide(fraud, direct = false) == ProtectionAction.WARN)
+    test("Short/alpha sender cannot be quarantined automatically", decide(fraud, ordinary = false) == ProtectionAction.WARN)
+    test("Recognized OTP passes", otp.protectDelivery && decide(otp) == ProtectionAction.ALLOW)
+    test("Appointment text protected from quarantine", protected.protectDelivery && decide(protected) == ProtectionAction.WARN)
+    test("Credential requests and shortened links contribute risk", suspiciousCredential.score >= 6 && suspiciousCredential.reasons.any { it.contains("credential") })
+    test("Manual sender rule independent of automatic checks", decide(safe, SpamOptions(enabled = false), manual = true) == ProtectionAction.REVIEW)
+    test("Manual sender rule never quarantines group", decide(safe, manual = true, direct = false) == ProtectionAction.WARN)
+    test("Trusted sender wins over conflicting local rule", decide(fraud, trusted = true, manual = true) == ProtectionAction.ALLOW)
+    test("Sensitivity changes threshold", prize.suspicious(SpamSensitivity.HIGH) && !prize.suspicious(SpamSensitivity.LOW))
+    test("Long incomplete inspection cannot auto quarantine", assessSpam("x".repeat(17000) + "urgent").protectDelivery)
+    test("Insecure and obfuscated links flagged without resolution", assessSpam("http://fake.example@other.example").reasons.any { it.contains("obscures") })
+    val a = SmsRow(1, 1, "4105550100", "normal", 20, 1, false)
+    val b = SmsRow(2, 2, "4105550101", "spam", 30, 1, false)
+    val c = SmsRow(3, 3, "4105550102", "archived", 10, 1, true)
+    val threads = conversations(listOf(a,b,c))
+    val flags = mapOf(2L to ConversationSettings(pinned = true, favorite = true, archived = true), 3L to ConversationSettings(archived = true))
+    val review = setOf(2L)
+    fun ids(filter: InboxFilter, search: Boolean = false) = organizedConversations(threads, flags, filter, searchArchive = search, spamThreads = review).map { it.threadId }
+    test("Spam filter contains only explicit review threads", ids(InboxFilter.SPAM) == listOf(2L))
+    test("Spam excluded even from normal search", 2L !in ids(InboxFilter.ALL, true))
+    test("Spam excluded from unread, starred and archived", listOf(InboxFilter.UNREAD, InboxFilter.FAVORITES, InboxFilter.ARCHIVED).all { 2L !in ids(it) })
+    test("Restoration preserves archive preference", organizedConversations(threads, flags, InboxFilter.ARCHIVED).map { it.threadId }.contains(2L))
+    test("Organizing does not delete provider rows", threads.size == 3)
+    println("$count spam protection model checks passed")
+}

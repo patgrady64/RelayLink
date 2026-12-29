@@ -1,0 +1,15 @@
+Third-party libraries — direct project dependencies
+
+AndroidX: Activity Compose, Compose Material 3, Material Icons Extended, Compose UI and tooling, Core KTX, Lifecycle Runtime Compose. Android Open Source Project contributors. Apache License, Version 2.0.
+Source: https://github.com/androidx/androidx
+
+Kotlin and kotlinx.coroutines: Kotlin standard library and kotlinx-coroutines-android 1.10.2. JetBrains and contributors. Apache License, Version 2.0.
+Source: https://github.com/JetBrains/kotlin
+https://github.com/Kotlin/kotlinx.coroutines
+
+libphonenumber 8.13.55, geocoder 2.249, carrier 1.239. Google and contributors. Apache License, Version 2.0.
+Source: https://github.com/google/libphonenumber
+
+Optional imported public data is not bundled with the app. OpenStreetMap data © OpenStreetMap contributors, ODbL 1.0; source and attribution: https://www.openstreetmap.org/copyright. Other user-requested government data packs retain their source conditions.
+
+The following is the Apache License, Version 2.0. This direct-dependency overview is not a complete inventory of resolved transitive notices. Before distributing a production APK, audit the exact build dependency tree and bundle all required notices and copyright attributions.

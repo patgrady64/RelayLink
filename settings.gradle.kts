@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CallerLens"
+rootProject.name = "RelayLink"
 include(":app")

@@ -28,6 +28,10 @@ data class RecentCaller(
     val lastType: Int
 )
 
+data class CallHistoryEntry(
+    val id: Long, val number: String, val name: String?, val type: Int, val date: Long, val presentation: Int, val duration: Long = 0
+)
+
 class CallLogRepository(private val context: Context) {
 
     suspend fun statsFor(number: String, days: Int = 7): NumberStats = withContext(Dispatchers.IO) {
@@ -145,6 +149,77 @@ class CallLogRepository(private val context: Context) {
             .sortedByDescending { it.lastCallMillis }
             .take(limit)
             .map { RecentCaller(it.number, it.cachedName, it.count, it.lastCallMillis, it.lastType) }
+    }
+
+    // Individual call-log entries, separate from the incoming-only frequency analysis.
+    suspend fun callHistory(days: Int = 30, limit: Int = 300): List<CallHistoryEntry> = withContext(Dispatchers.IO) {
+        if (!hasCallLogPermission()) return@withContext emptyList()
+        val columns = arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME,
+            CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.NUMBER_PRESENTATION, CallLog.Calls.DURATION)
+        try {
+            val entries = mutableListOf<CallHistoryEntry>()
+            context.contentResolver.query(CallLog.Calls.CONTENT_URI, columns, "${CallLog.Calls.DATE} >= ?",
+                arrayOf((System.currentTimeMillis() - days * DAY_MS).toString()), "${CallLog.Calls.DATE} DESC")?.use { cursor ->
+                while (entries.size < limit && cursor.moveToNext()) {
+                    entries.add(CallHistoryEntry(cursor.getLong(0), cursor.getString(1).orEmpty(), cursor.getString(2),
+                        cursor.getInt(3), cursor.getLong(4), cursor.getInt(5), cursor.getLong(6)))
+                }
+            }
+            entries
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+    }
+
+    suspend fun historyFor(numbers: List<String>, limit: Int = 200): List<CallHistoryEntry> = withContext(Dispatchers.IO) {
+        if (!hasCallLogPermission()) return@withContext emptyList()
+        val keys = numbers.mapNotNull(::normalizedPhoneKey).toSet()
+        if (keys.isEmpty()) return@withContext emptyList()
+        val columns = arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME,
+            CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.NUMBER_PRESENTATION, CallLog.Calls.DURATION)
+        val results = mutableListOf<CallHistoryEntry>()
+        context.contentResolver.query(CallLog.Calls.CONTENT_URI, columns, "${CallLog.Calls.DATE} >= ?",
+            arrayOf((System.currentTimeMillis() - 365 * DAY_MS).toString()), "${CallLog.Calls.DATE} DESC")?.use { cursor ->
+            while (results.size < limit && cursor.moveToNext()) {
+                val number = cursor.getString(1).orEmpty()
+                if (!isUsablePhoneNumber(number, cursor.getInt(5)) || normalizedPhoneKey(number) !in keys) continue
+                results.add(CallHistoryEntry(cursor.getLong(0), number, cursor.getString(2), cursor.getInt(3), cursor.getLong(4), cursor.getInt(5), cursor.getLong(6)))
+            }
+        } ?: error("Call log unavailable")
+        results
+    }
+
+    // Null means unavailable, rather than a misleading empty/zero history.
+    suspend fun insightHistory(number: String? = null, days: Int? = null): List<InsightCall>? = withContext(Dispatchers.IO) {
+        if (!hasCallLogPermission()) return@withContext null
+        val key = number?.let(::normalizedPhoneKey)
+        if (number != null && key == null) return@withContext null
+        val columns = arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE,
+            CallLog.Calls.DATE, CallLog.Calls.NUMBER_PRESENTATION, CallLog.Calls.DURATION)
+        val cutoff = days?.let { System.currentTimeMillis() - it * DAY_MS }
+        val result = mutableListOf<InsightCall>()
+        try {
+            context.contentResolver.query(CallLog.Calls.CONTENT_URI, columns,
+                cutoff?.let { "${CallLog.Calls.DATE} >= ?" }, cutoff?.let { arrayOf(it.toString()) },
+                "${CallLog.Calls.DATE} DESC")?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val raw = cursor.getString(0).orEmpty()
+                    val rowKey = if (isUsablePhoneNumber(raw, cursor.getInt(4))) normalizedPhoneKey(raw) else null
+                    if (key != null && rowKey != key) continue
+                    val direction = when (cursor.getInt(2)) {
+                        CallLog.Calls.INCOMING_TYPE -> Direction.ANSWERED
+                        CallLog.Calls.OUTGOING_TYPE -> Direction.OUTGOING
+                        CallLog.Calls.MISSED_TYPE -> Direction.MISSED
+                        CallLog.Calls.REJECTED_TYPE -> Direction.REJECTED
+                        CallLog.Calls.BLOCKED_TYPE -> Direction.BLOCKED
+                        else -> Direction.OTHER
+                    }
+                    result.add(InsightCall(cursor.getLong(3), cursor.getLong(5), direction, rowKey,
+                        cursor.getString(1).takeIf { rowKey != null }, raw.takeIf { rowKey != null }.orEmpty()))
+                }
+                result
+            }
+        } catch (_: SecurityException) { null } catch (_: IllegalArgumentException) { null }
     }
 
     private fun hasCallLogPermission(): Boolean =

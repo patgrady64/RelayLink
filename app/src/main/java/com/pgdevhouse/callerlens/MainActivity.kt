@@ -24,11 +24,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import com.pgdevhouse.callerlens.data.PersonalizationStore
+import com.pgdevhouse.callerlens.data.AppearanceSettings
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +42,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +56,15 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Voicemail
+import com.pgdevhouse.callerlens.data.ContactsRepository
+import com.pgdevhouse.callerlens.data.PhoneContact
+import com.pgdevhouse.callerlens.data.DialSearch
+import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,7 +72,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -71,6 +91,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,12 +99,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -93,50 +121,149 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pgdevhouse.callerlens.data.BlockedNumberItem
 import com.pgdevhouse.callerlens.data.BlockedNumberRepository
 import com.pgdevhouse.callerlens.data.CallLogRepository
+import com.pgdevhouse.callerlens.data.CallHistoryEntry
+import com.pgdevhouse.callerlens.data.fallbackCallerName
 import com.pgdevhouse.callerlens.data.NumberStats
 import com.pgdevhouse.callerlens.data.RecentCaller
 import com.pgdevhouse.callerlens.data.formatLastCall
 import com.pgdevhouse.callerlens.data.formatPhoneNumber
+import com.pgdevhouse.callerlens.data.meaningfulCallerName
+import com.pgdevhouse.callerlens.data.canLookUpRecentCaller
+import com.pgdevhouse.callerlens.data.canMarkCallerSpam
+import com.pgdevhouse.callerlens.data.isDirectoryNumber
 import com.pgdevhouse.callerlens.data.isUsablePhoneNumber
 import com.pgdevhouse.callerlens.data.normalizedPhoneKey
-import com.pgdevhouse.callerlens.ui.theme.CallerLensTheme
+import com.pgdevhouse.callerlens.ui.theme.RelayLinkTheme
+import com.pgdevhouse.callerlens.messaging.*
+import androidx.compose.material.icons.filled.Message
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private enum class HomeTab { RECENTS, CONTACTS, KEYPAD, MESSAGES, VOICEMAIL, SETTINGS, JOURNAL, ANALYTICS }
 
 private const val RECENT_PREFS = "caller_lens_recent_callers"
 private const val HIDDEN_PREFIX = "hidden_through_"
 private const val SETTINGS_PREFS = "caller_lens_settings"
 private const val KEEP_SCREEN_ON_KEY = "keep_screen_on_during_call"
+private const val KEYPAD_SEARCH_KEY = "keypad_contact_search"
 
 class MainActivity : ComponentActivity() {
+    private var journalRequest by mutableStateOf(0)
+    private var messageRequest by mutableStateOf(MessageRequest())
+    private fun handleMessageIntent(intent: Intent?) {
+        if (intent == null) return
+        val scheme = intent.data?.scheme
+        val sendTo = intent.action == Intent.ACTION_SENDTO && scheme in listOf("sms", "smsto", "mms", "mmsto")
+        if (!sendTo && !intent.getBooleanExtra(OPEN_MESSAGES, false)) return
+        // Open a draft only. Do not accept notification routing extras on a send-to link.
+        val link = if (sendTo) composeLink(
+            intent.data?.encodedSchemeSpecificPart.orEmpty(),
+            intent.getStringExtra("sms_body") ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        ) { android.net.Uri.decode(it) } else null
+        messageRequest = MessageRequest(
+            sequence = (messageRequest.sequence + 1).coerceAtLeast(1),
+            address = link?.address.orEmpty(),
+            body = link?.body.orEmpty(),
+            thread = if (sendTo) -1 else intent.getLongExtra(MESSAGE_THREAD, -1),
+            showSpam = !sendTo && intent.getBooleanExtra(OPEN_SPAM, false),
+            compose = sendTo,
+            recovery = !sendTo && intent.getBooleanExtra(OPEN_MMS_RECOVERY, false)
+        )
+    }
+    private fun applySystemBars(dark: Boolean) {
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+        window.statusBarColor = if (dark) 0xFF0A1424.toInt() else 0xFFF1F5FB.toInt()
+        window.navigationBarColor = window.statusBarColor
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleMessageIntent(intent)
+        if (intent.getBooleanExtra(JournalReminderReceiver.OPEN_JOURNAL, false)) journalRequest++
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val initialNumber = intent?.data?.schemeSpecificPart.orEmpty()
+        val initialNumber = intent?.data?.takeIf { it.scheme == "tel" }?.schemeSpecificPart.orEmpty()
+        handleMessageIntent(intent)
+        if (intent?.getBooleanExtra(JournalReminderReceiver.OPEN_JOURNAL, false) == true) journalRequest++
 
+        val personalization = PersonalizationStore(this)
         setContent {
-            CallerLensTheme {
-                CallerLensHome(initialNumber = initialNumber)
+            val revision by PersonalizationStore.revision.collectAsState()
+            val appearance = remember(revision) { personalization.appearance() }
+            val dark = appearance.dark(isSystemInDarkTheme())
+            SideEffect { applySystemBars(dark) }
+            RelayLinkTheme(darkTheme = dark, appearance = appearance) {
+                RelayLinkHome(initialNumber = initialNumber, journalRequest = journalRequest, incomingMessage = messageRequest, appearance = appearance, onAppearance = personalization::setAppearance)
             }
         }
     }
 }
 
 @Composable
-private fun MainActivity.CallerLensHome(initialNumber: String) {
+private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: Int, incomingMessage: MessageRequest, appearance: AppearanceSettings, onAppearance: (AppearanceSettings) -> Unit) {
     val context = this
     val repository = remember(context) { CallLogRepository(context) }
     val blockedRepository = remember(context) { BlockedNumberRepository(context) }
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val tabStateHolder = rememberSaveableStateHolder()
 
     var defaultDialer by remember { mutableStateOf(holdsDialerRole(context)) }
     var permissionsGranted by remember { mutableStateOf(requiredPermissions().all { hasPermission(context, it) }) }
     var recentCallers by remember { mutableStateOf<List<RecentCaller>>(emptyList()) }
-    var dialNumber by remember { mutableStateOf(initialNumber) }
+    var dialNumber by rememberSaveable { mutableStateOf(initialNumber) }
+    var selectedTab by rememberSaveable { mutableStateOf(if (initialNumber.isNotBlank()) HomeTab.KEYPAD else HomeTab.RECENTS) }
+    val journalStore = remember { com.pgdevhouse.callerlens.data.JournalStore(context) }
+    var journalEntry by remember { mutableStateOf<com.pgdevhouse.callerlens.data.JournalEntry?>(null) }
+    var profileNumber by remember { mutableStateOf<String?>(null) }
+    var lookupNumber by rememberSaveable { mutableStateOf<String?>(null) }
+    var journalRevision by remember { mutableStateOf(0) }
+    var recentQuery by rememberSaveable { mutableStateOf("") }
+    var showProtection by rememberSaveable { mutableStateOf(false) }
+    var composeRequest by remember { mutableStateOf(MessageRequest()) }
+    var requestSequence by rememberSaveable { mutableStateOf(0) }
+    val openText: (String) -> Unit = { number ->
+        val destination = smsDestination(number)
+        // Always open the fixed-recipient conversation screen. If SMS access
+        // is unavailable, that screen explains setup instead of auto-opening
+        // another app's New Message composer.
+        if (destination != null) {
+            requestSequence++
+            composeRequest = MessageRequest(requestSequence, destination, openDirectConversation = true)
+            selectedTab = HomeTab.MESSAGES
+        }
+    }
+    LaunchedEffect(incomingMessage) {
+        if (incomingMessage.sequence > 0) {
+            showProtection = false
+            requestSequence++
+            composeRequest = incomingMessage.copy(sequence = requestSequence)
+            selectedTab = HomeTab.MESSAGES
+        }
+    }
+    LaunchedEffect(journalRequest) { if (journalRequest > 0) selectedTab = HomeTab.JOURNAL }
+    LaunchedEffect(permissionsGranted) { JournalReminderReceiver.refresh(context) }
+    val keypadPrefs = remember(context) { context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE) }
+    var keypadSearchEnabled by remember { mutableStateOf(keypadPrefs.getBoolean(KEYPAD_SEARCH_KEY, false)) }
+    var keypadContacts by remember { mutableStateOf(emptyList<PhoneContact>()) }
+    var speedKey by remember { mutableStateOf<String?>(null) }
+    val speedStore = remember { SpeedDialStore(context) }
+    var speedRevision by remember { mutableStateOf(0) }
+    var contactsRevision by remember { mutableStateOf(0) }
+    var callLogGranted by remember { mutableStateOf(hasPermission(context, Manifest.permission.READ_CALL_LOG)) }
+    var callHistory by remember { mutableStateOf<List<CallHistoryEntry>>(emptyList()) }
+    var incomingInsights by rememberSaveable { mutableStateOf(false) }
     var fullScreenAllowed by remember { mutableStateOf(canUseFullScreenCalls(context)) }
     var detailCaller by remember { mutableStateOf<RecentCaller?>(null) }
     var detailStats by remember { mutableStateOf<NumberStats?>(null) }
     var showBlockedNumbers by remember { mutableStateOf(false) }
+    var pendingSystemBlock by rememberSaveable { mutableStateOf<String?>(null) }
+    val protectionRevision by com.pgdevhouse.callerlens.messaging.ProtectionStore.revision.collectAsState()
+    val protectionStore = remember(context) { com.pgdevhouse.callerlens.messaging.ProtectionStore(context) }
     var blockedNumbers by remember { mutableStateOf<List<BlockedNumberItem>>(emptyList()) }
     var blockedNumbersLoading by remember { mutableStateOf(false) }
     var keepScreenOnDuringCall by remember {
@@ -152,15 +279,54 @@ private fun MainActivity.CallerLensHome(initialNumber: String) {
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionsGranted = requiredPermissions().all { hasPermission(context, it) }
+        callLogGranted = hasPermission(context, Manifest.permission.READ_CALL_LOG)
     }
 
     val fullScreenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         fullScreenAllowed = canUseFullScreenCalls(context)
     }
 
-    LaunchedEffect(permissionsGranted, defaultDialer) {
-        if (permissionsGranted) {
+    val callPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionsGranted = requiredPermissions().all { hasPermission(context, it) }
+        Toast.makeText(context, if (granted) "Phone permission granted. Tap Call again." else "Phone permission is needed to place calls.", Toast.LENGTH_SHORT).show()
+    }
+    val callNumber: (String) -> Unit = { number ->
+        if (hasPermission(context, Manifest.permission.CALL_PHONE)) placeCall(context, number)
+        else callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+    }
+
+    // Direct dialing does not load or match contacts. Speed-dial assignment
+    // still needs the address book when explicitly opened.
+    val needsKeypadContacts = selectedTab == HomeTab.KEYPAD && (keypadSearchEnabled || speedKey != null)
+    LaunchedEffect(needsKeypadContacts, contactsRevision, permissionsGranted) {
+        if (needsKeypadContacts && hasPermission(context,Manifest.permission.READ_CONTACTS)) {
+            try { keypadContacts = ContactsRepository(context).contacts() } catch(e: CancellationException) { throw e } catch(_:Exception) { keypadContacts = emptyList() }
+        } else keypadContacts = emptyList()
+    }
+    speedKey?.let { key -> SpeedDialDialog(key,speedStore,keypadContacts,{speedKey=null},{speedRevision++}) }
+    val onLongDigit: (String) -> Unit = { digit ->
+        when {
+            digit == "0" && dialNumber.isEmpty() -> dialNumber = "+"
+            digit == "1" && dialNumber.isEmpty() -> {
+                if (hasPermission(context, Manifest.permission.CALL_PHONE)) {
+                    val mailbox = context.getSharedPreferences("caller_lens_voicemail", Context.MODE_PRIVATE).getString("number", "").orEmpty()
+                    dialVoicemail(context, mailbox)
+                } else selectedTab = HomeTab.VOICEMAIL
+            }
+            digit in (2..9).map(Int::toString) && dialNumber.isEmpty() -> {
+                val saved = speedStore.number(digit)
+                if (saved != null) callNumber(saved) else speedKey = digit
+            }
+            else -> dialNumber += digit
+        }
+    }
+    LaunchedEffect(callLogGranted, defaultDialer) {
+        if (callLogGranted) {
             recentCallers = repository.recentCallers().filterNot { isCallerHidden(context, it) }
+            callHistory = repository.callHistory()
+        } else {
+            recentCallers = emptyList()
+            callHistory = emptyList()
         }
         if (BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
             blockedNumbersLoading = true
@@ -177,16 +343,25 @@ private fun MainActivity.CallerLensHome(initialNumber: String) {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                contactsRevision++
+                journalRevision++
+                JournalReminderReceiver.refresh(context)
                 val nowPermissionsGranted = requiredPermissions().all { hasPermission(context, it) }
                 permissionsGranted = nowPermissionsGranted
+                callLogGranted = hasPermission(context, Manifest.permission.READ_CALL_LOG)
                 defaultDialer = holdsDialerRole(context)
                 fullScreenAllowed = canUseFullScreenCalls(context)
 
                 scope.launch {
-                    if (nowPermissionsGranted) {
+                    if (hasPermission(context, Manifest.permission.READ_CALL_LOG)) {
                         recentCallers = repository.recentCallers().filterNot { isCallerHidden(context, it) }
+                        callHistory = repository.callHistory()
                         delay(700)
                         recentCallers = repository.recentCallers().filterNot { isCallerHidden(context, it) }
+                        callHistory = repository.callHistory()
+                    } else {
+                        recentCallers = emptyList()
+                        callHistory = emptyList()
                     }
                     blockedNumbers = if (BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
                         blockedRepository.blockedNumbers()
@@ -200,6 +375,27 @@ private fun MainActivity.CallerLensHome(initialNumber: String) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    BackHandler(enabled = selectedTab == HomeTab.JOURNAL || selectedTab == HomeTab.ANALYTICS || selectedTab == HomeTab.VOICEMAIL) { selectedTab = HomeTab.RECENTS }
+    journalEntry?.let { JournalEditor(it, { journalEntry = null }, { journalRevision++ }) }
+    profileNumber?.let { CallerProfileEditor(it, { profileNumber = null }, { journalRevision++ }) }
+    lookupNumber?.let { number ->
+        if (callLogGranted) RecentCallerLookupDialog(number, { lookupNumber = null }, { journalRevision++; lookupNumber = null })
+    }
+    LaunchedEffect(callLogGranted) { if (!callLogGranted) lookupNumber = null }
+    BackHandler(enabled = showProtection) { showProtection = false }
+    if (showProtection) {
+        ProtectionCenter(
+            blockedCalls = if (callLogGranted) callHistory.count { it.type == CallLog.Calls.BLOCKED_TYPE } else null,
+            onClose = { showProtection = false; journalRevision++ },
+            onSpam = {
+                showProtection = false
+                requestSequence++
+                composeRequest = MessageRequest(sequence = requestSequence, showSpam = true)
+                selectedTab = HomeTab.MESSAGES
+            }
+        )
+        return
+    }
     BackHandler(enabled = showBlockedNumbers) { showBlockedNumbers = false }
 
     if (showBlockedNumbers) {
@@ -215,7 +411,7 @@ private fun MainActivity.CallerLensHome(initialNumber: String) {
                         blockedNumbers = blockedRepository.blockedNumbers()
                         Toast.makeText(context, "Number unblocked.", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(context, "CallerLens could not unblock this number.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "RelayLink could not unblock this number.", Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -223,6 +419,15 @@ private fun MainActivity.CallerLensHome(initialNumber: String) {
         return
     }
 
+    pendingSystemBlock?.let { number ->
+        AlertDialog(onDismissRequest = { pendingSystemBlock = null }, title = { Text("Block calls and messages?") },
+            text = { Text("Android may discard future calls and texts from $number before RelayLink receives them. Existing history is unchanged.") },
+            confirmButton = { TextButton(onClick = {
+                pendingSystemBlock = null
+                if (blockNumber(context, number)) scope.launch { blockedNumbers = blockedRepository.blockedNumbers() }
+            }) { Text("Block number", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { pendingSystemBlock = null }) { Text("Cancel") } })
+    }
     detailCaller?.let { caller ->
         CallerDetailsDialog(
             caller = caller,
@@ -234,180 +439,380 @@ private fun MainActivity.CallerLensHome(initialNumber: String) {
         )
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 18.dp,
-                end = 18.dp,
-                top = 20.dp,
-                bottom = 30.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                BrandHeader(defaultDialer = defaultDialer)
-            }
-
-            if (!defaultDialer || !permissionsGranted || !fullScreenAllowed) {
-                item {
-                    SectionHeader(
-                        title = "Finish setup",
-                        subtitle = "CallerLens works best with all phone permissions enabled"
-                    )
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                HomeTab.entries.filter { it != HomeTab.JOURNAL && it != HomeTab.ANALYTICS && it != HomeTab.VOICEMAIL }.forEach { tab ->
+                    val (label, icon) = when (tab) {
+                        HomeTab.RECENTS -> "Recents" to Icons.Default.History
+                        HomeTab.CONTACTS -> "Contacts" to Icons.Default.Contacts
+                        HomeTab.KEYPAD -> "Keypad" to Icons.Default.Dialpad
+                        HomeTab.MESSAGES -> "Messages" to Icons.Default.Message
+                        HomeTab.VOICEMAIL -> "Voicemail" to Icons.Default.Voicemail
+                        HomeTab.SETTINGS -> "Settings" to Icons.Default.Settings
+                        HomeTab.JOURNAL, HomeTab.ANALYTICS -> "Recents" to Icons.Default.History
+                    }
+                    NavigationBarItem(selected = selectedTab == tab || (tab == HomeTab.RECENTS && selectedTab in listOf(HomeTab.JOURNAL, HomeTab.ANALYTICS)), onClick = { selectedTab = tab },
+                        icon = { Icon(icon, null) }, label = { Text(label) },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary,
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurface,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurface))
                 }
             }
-
-            if (!defaultDialer) {
-                item {
-                    SetupCard(
-                        title = "Default phone app",
-                        body = "Make CallerLens your Phone app so Android routes incoming and active calls through it.",
-                        button = "Set CallerLens as default",
-                        onClick = {
-                            val roleManager = context.getSystemService(RoleManager::class.java)
-                            if (roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+        }
+    ) { padding ->
+        tabStateHolder.SaveableStateProvider(selectedTab.name) {
+            if (selectedTab == HomeTab.JOURNAL) {
+                JournalScreen(Modifier.padding(padding), onBack = { selectedTab = HomeTab.RECENTS }, onCall = callNumber)
+            } else if (selectedTab == HomeTab.ANALYTICS) {
+                AnalyticsScreen(Modifier.padding(padding), contactsRevision, onBack = { selectedTab = HomeTab.RECENTS }, onCall = callNumber)
+            } else if (selectedTab == HomeTab.CONTACTS) {
+                ContactsScreen(Modifier.padding(padding), onCall = callNumber, onText = openText)
+            } else if (selectedTab == HomeTab.MESSAGES) {
+                MessagesScreen(Modifier.padding(padding), request = composeRequest, onCall = callNumber, onProtection = { showProtection = true })
+            } else if (selectedTab == HomeTab.VOICEMAIL) {
+                VoicemailScreen(Modifier.padding(padding))
+            } else if (selectedTab == HomeTab.SETTINGS) {
+                RelayLinkSettings(
+                    modifier = Modifier.padding(padding), appearance = appearance, onAppearance = onAppearance,
+                    defaultDialer = defaultDialer, permissionsGranted = permissionsGranted, fullScreenAllowed = fullScreenAllowed,
+                    keepScreenOn = keepScreenOnDuringCall, onKeepScreenOn = { enabled ->
+                        keepScreenOnDuringCall = enabled
+                        keypadPrefs.edit().putBoolean(KEEP_SCREEN_ON_KEY, enabled).apply()
+                    },
+                    keypadSearch = keypadSearchEnabled, onKeypadSearch = { enabled ->
+                        keypadSearchEnabled = enabled
+                        keypadPrefs.edit().putBoolean(KEYPAD_SEARCH_KEY, enabled).apply()
+                    },
+                    onDefaultPhone = {
+                        val roleManager = context.getSystemService(RoleManager::class.java)
+                        if (roleManager.isRoleAvailable(RoleManager.ROLE_DIALER) && !roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
+                            runCatching {
                                 roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+                            }.onFailure {
+                                Toast.makeText(context, "Couldn't open the Android Phone role chooser.", Toast.LENGTH_SHORT).show()
                             }
                         }
-                    )
-                }
-            }
+                    }, onPermissions = { permissionLauncher.launch(requiredPermissions()) },
+                    onFullScreen = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) fullScreenLauncher.launch(
+                            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply { data = Uri.parse("package:${context.packageName}") })
+                    },
+                    onVoicemail = { selectedTab = HomeTab.VOICEMAIL },
+                    onMessages = { selectedTab = HomeTab.MESSAGES },
+                    onProtection = { showProtection = true }
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        start = 18.dp,
+                        end = 18.dp,
+                        top = 20.dp,
+                        bottom = 30.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    item {
+                        BrandHeader(defaultDialer = defaultDialer)
+                    }
 
-            if (!permissionsGranted) {
-                item {
-                    SetupCard(
-                        title = "Call history & contacts",
-                        body = "These permissions let CallerLens show caller names, frequency, and previous call outcomes.",
-                        button = "Grant permissions",
-                        onClick = { permissionLauncher.launch(requiredPermissions()) }
-                    )
-                }
-            }
+                    if ((selectedTab == HomeTab.SETTINGS || selectedTab == HomeTab.RECENTS) && (!defaultDialer || !permissionsGranted || !fullScreenAllowed)) {
+                        item {
+                            SectionHeader(
+                                title = "Finish setup",
+                                subtitle = "RelayLink works best with all phone permissions enabled"
+                            )
+                        }
+                    }
 
-            if (!fullScreenAllowed) {
-                item {
-                    SetupCard(
-                        title = "Incoming-call display",
-                        body = "Allow full-screen incoming calls so CallerLens can appear over the lock screen when Android permits it.",
-                        button = "Open full-screen call setting",
-                        onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                fullScreenLauncher.launch(
-                                    Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
-                                        data = Uri.parse("package:${context.packageName}")
+                    if ((selectedTab == HomeTab.SETTINGS || selectedTab == HomeTab.RECENTS) && !defaultDialer) {
+                        item {
+                            SetupCard(
+                                title = "Default phone app",
+                                body = "Make RelayLink your Phone app so Android routes incoming and active calls through it.",
+                                button = "Set RelayLink as default",
+                                onClick = {
+                                    val roleManager = context.getSystemService(RoleManager::class.java)
+                                    if (roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+                                        roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    if ((selectedTab == HomeTab.SETTINGS || selectedTab == HomeTab.RECENTS) && !permissionsGranted) {
+                        item {
+                            SetupCard(
+                                title = "Call history & contacts",
+                                body = "These permissions let RelayLink show caller names, frequency, and previous call outcomes.",
+                                button = "Grant permissions",
+                                onClick = { permissionLauncher.launch(requiredPermissions()) }
+                            )
+                        }
+                    }
+
+                    if ((selectedTab == HomeTab.SETTINGS || selectedTab == HomeTab.RECENTS) && !fullScreenAllowed) {
+                        item {
+                            SetupCard(
+                                title = "Incoming-call display",
+                                body = "Allow full-screen incoming calls so RelayLink can appear over the lock screen when Android permits it.",
+                                button = "Open full-screen call setting",
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                        fullScreenLauncher.launch(
+                                            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                                data = Uri.parse("package:${context.packageName}")
+                                            }
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    if (selectedTab == HomeTab.KEYPAD) item {
+                        SectionHeader(
+                            title = "Dialer",
+                            subtitle = "Place a call without leaving RelayLink"
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Search contacts", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
+                                Text(
+                                    if (keypadSearchEnabled) "Match names and numbers as you type" else "Direct dialing · no automatic search",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = keypadSearchEnabled,
+                                onCheckedChange = { enabled ->
+                                    keypadSearchEnabled = enabled
+                                    keypadPrefs.edit().putBoolean(KEYPAD_SEARCH_KEY, enabled).apply()
+                                },
+                                modifier = Modifier.semantics { contentDescription = "Search contacts" }
+                            )
+                        }
+                        DialerCard(
+                            number = dialNumber,
+                            onNumberChange = { dialNumber = it.filter { ch -> ch.isDigit() || ch in "+*#" } },
+                            onDigit = { dialNumber += it },
+                            onBackspace = { if (dialNumber.isNotEmpty()) dialNumber = dialNumber.dropLast(1) },
+                            onClearNumber = { dialNumber = "" },
+                            onCall = { callNumber(dialNumber) },
+                            onLongDigit = onLongDigit
+                        )
+                        if (keypadSearchEnabled && dialNumber.isNotBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            DialSuggestions(dialNumber, keypadContacts) { dialNumber = it }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text("Speed dial · hold 2–9 on an empty keypad", color = MaterialTheme.colorScheme.onBackground)
+                        val assigned = remember(speedRevision) { (2..9).map { it.toString() }.associateWith { speedStore.name(it) } }
+                        (2..9).chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                row.forEach { n -> OutlinedButton(onClick={ speedKey=n.toString() },modifier=Modifier.weight(1f)) { Text("$n · ${assigned[n.toString()] ?: "Assign"}",maxLines=1,overflow=TextOverflow.Ellipsis) } }
+                            }
+                        }
+                        if (dialNumber.isNotBlank()) {
+                            Spacer(Modifier.height(12.dp))
+                            if (smsDestination(dialNumber) != null) OutlinedButton(onClick = { openText(dialNumber) }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.Message, null); Text("  Text this number")
+                            }
+                            Button(onClick = { openContactIntent(context, Intent(Intent.ACTION_INSERT).setType(ContactsContract.Contacts.CONTENT_TYPE)
+                                .putExtra(ContactsContract.Intents.Insert.PHONE, dialNumber)) }) {
+                                Icon(Icons.Default.PersonAdd, null)
+                                Text(" Add to contacts")
+                            }
+                            if (isDirectoryNumber(dialNumber)) {
+                                PublicNumberSearch(dialNumber)
+                                TextButton(onClick = { profileNumber = dialNumber }) { Text("Remember caller name") }
+                            }
+                        }
+                    }
+
+                    if (selectedTab == HomeTab.RECENTS) {
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = { selectedTab = HomeTab.JOURNAL }, modifier = Modifier.weight(1f)) { Text("Call Journal") }
+                                OutlinedButton(onClick = { selectedTab = HomeTab.ANALYTICS }, modifier = Modifier.weight(1f)) { Text("Analytics") }
+                            }
+                        }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = !incomingInsights, onClick = { incomingInsights = false }, label = { Text("All calls") }, colors = contactChipColors())
+                                FilterChip(selected = incomingInsights, onClick = { incomingInsights = true }, label = { Text("Caller insights") }, colors = contactChipColors())
+                            }
+                        }
+                        if (!incomingInsights) {
+                            item { SectionHeader("Recent calls", "Up to 300 calls from the last 30 days, newest first") }
+                            item { OutlinedTextField(recentQuery, { recentQuery = it }, label = { Text("Search recent calls") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                            if (!callLogGranted) {
+                                item { EmptyStateCard("Call history permission needed", "Grant call-log access in Settings to see recent calls.") }
+                            } else if (callHistory.isEmpty()) {
+                                item { EmptyStateCard("No recent calls", "Your call history will appear here.") }
+                            } else {
+                                val filtered = callHistory.filter { recentQuery.isBlank() || (isUsablePhoneNumber(it.number, it.presentation) && (it.name.orEmpty().contains(recentQuery.trim(), true) || journalStore.profile(it.number).identityName.contains(recentQuery.trim(), true) || it.number.contains(recentQuery.trim(), true))) }
+                                if (filtered.isEmpty()) item { EmptyStateCard("No matching calls", "Try another name or number.") }
+                                items(filtered, key = { it.id }) { entry ->
+                                    val saved = remember(entry.id, entry.date, journalRevision) { journalStore.entryFor(entry) }
+                                    val remembered = remember(entry.number, entry.presentation, journalRevision) { if (isUsablePhoneNumber(entry.number, entry.presentation)) journalStore.profile(entry.number).identityName else "" }
+                                    val allowed = isUsablePhoneNumber(entry.number, entry.presentation)
+                                    val markedSpam = remember(entry.number, allowed, journalRevision, protectionRevision) {
+                                        allowed && protectionStore.callMarkedSpam(entry.number)
+                                    }
+                                    val needsContactLookup = allowed && isDirectoryNumber(entry.number) && meaningfulCallerName(entry.name, entry.number) == null && hasPermission(context, Manifest.permission.READ_CONTACTS)
+                                    val directoryRevision by com.pgdevhouse.callerlens.data.DeepLookupStore.revision.collectAsState()
+                                    var directoryName by remember(entry.number, allowed, journalRevision, directoryRevision) { mutableStateOf<String?>(null) }
+                                    LaunchedEffect(entry.number, allowed, journalRevision, directoryRevision) {
+                                        if (allowed && isDirectoryNumber(entry.number)) directoryName = com.pgdevhouse.callerlens.data.DeepLookupStore.find(context, entry.number, includeDetails = false)?.businessName
+                                    }
+                                    var contactName by remember(entry.number, entry.presentation, contactsRevision, needsContactLookup) { mutableStateOf<String?>(null) }
+                                    LaunchedEffect(entry.number, entry.presentation, contactsRevision, needsContactLookup) {
+                                        if (needsContactLookup) contactName = localContactName(context, entry.number)
+                                    }
+                                    CallHistoryCard(entry, rememberedName = remembered, contactName = contactName, directoryName = directoryName, hasNote = saved != null, markedSpam = markedSpam, onToggleSpam = {
+                                        if (allowed && protectionStore.setSpam(entry.number, !markedSpam)) {
+                                            journalRevision++
+                                            Toast.makeText(context, if (markedSpam) "Spam label removed" else "Marked as spam · calls warn; direct messages go to Spam", Toast.LENGTH_SHORT).show()
+                                        } else Toast.makeText(context, "Could not update spam label", Toast.LENGTH_SHORT).show()
+                                    }, onLookup = { lookupNumber = entry.number }, onJournal = { journalEntry = journalStore.fromCall(entry.copy(name = contactName ?: meaningfulCallerName(entry.name, entry.number) ?: remembered)) }, onProfile = { profileNumber = entry.number }, onCall = { callNumber(entry.number) }, onText = { openText(entry.number) }, onAdd = {
+                                        openContactIntent(context, Intent(Intent.ACTION_INSERT).setType(ContactsContract.Contacts.CONTENT_TYPE)
+                                            .putExtra(ContactsContract.Intents.Insert.PHONE, entry.number))
+                                    })
+                                }
+                            }
+                        } else {
+                            item {
+                                SectionHeader(
+                                    title = "Recent incoming callers",
+                                    subtitle = if (recentCallers.isEmpty()) {
+                                        "Your repeat callers will appear here"
+                                    } else {
+                                        "${recentCallers.size} caller${if (recentCallers.size == 1) "" else "s"} • Swipe to remove • Long-press for options"
                                     }
                                 )
                             }
-                        }
-                    )
-                }
-            }
 
-            item {
-                SectionHeader(
-                    title = "Call preferences",
-                    subtitle = "Simple controls that stay out of the way"
-                )
-                Spacer(Modifier.height(8.dp))
-                PreferenceCard(
-                    checked = keepScreenOnDuringCall,
-                    onCheckedChange = { enabled ->
-                        keepScreenOnDuringCall = enabled
-                        context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
-                            .edit()
-                            .putBoolean(KEEP_SCREEN_ON_KEY, enabled)
-                            .apply()
-                    }
-                )
-                Spacer(Modifier.height(10.dp))
-                BlockedNumbersEntryCard(
-                    count = blockedNumbers.size,
-                    onClick = {
-                        showBlockedNumbers = true
-                        blockedNumbersLoading = true
-                        scope.launch {
-                            blockedNumbers = blockedRepository.blockedNumbers()
-                            blockedNumbersLoading = false
-                        }
-                    }
-                )
-            }
-
-            item {
-                SectionHeader(
-                    title = "Dialer",
-                    subtitle = "Place a call without leaving CallerLens"
-                )
-                Spacer(Modifier.height(8.dp))
-                DialerCard(
-                    number = dialNumber,
-                    onNumberChange = { dialNumber = it.filter { ch -> ch.isDigit() || ch in "+*#" } },
-                    onDigit = { dialNumber += it },
-                    onBackspace = { if (dialNumber.isNotEmpty()) dialNumber = dialNumber.dropLast(1) },
-                    onCall = { placeCall(context, dialNumber) }
-                )
-            }
-
-            item {
-                SectionHeader(
-                    title = "Recent incoming callers",
-                    subtitle = if (recentCallers.isEmpty()) {
-                        "Your repeat callers will appear here"
-                    } else {
-                        "${recentCallers.size} caller${if (recentCallers.size == 1) "" else "s"} • Swipe to remove • Long-press for options"
-                    }
-                )
-            }
-
-            if (!permissionsGranted) {
-                item {
-                    EmptyStateCard(
-                        title = "Call history permission needed",
-                        body = "Grant call-log access to see repeat callers and call frequency."
-                    )
-                }
-            } else if (recentCallers.isEmpty()) {
-                item {
-                    EmptyStateCard(
-                        title = "No recent incoming callers",
-                        body = "CallerLens will group incoming calls from the last 30 days here."
-                    )
-                }
-            } else {
-                items(recentCallers, key = { recentCallerKey(it.number) }) { caller ->
-                    RecentCallerCard(
-                        caller = caller,
-                        onCall = { placeCall(context, caller.number) },
-                        onDetails = {
-                            detailCaller = caller
-                            detailStats = null
-                            scope.launch {
-                                detailStats = repository.statsFor(caller.number, 30)
+                            if (!callLogGranted) {
+                                item {
+                                    EmptyStateCard(
+                                        title = "Call history permission needed",
+                                        body = "Grant call-log access to see repeat callers and call frequency."
+                                    )
+                                }
+                            } else if (recentCallers.isEmpty()) {
+                                item {
+                                    EmptyStateCard(
+                                        title = "No recent incoming callers",
+                                        body = "RelayLink will group incoming calls from the last 30 days here."
+                                    )
+                                }
+                            } else {
+                                items(recentCallers, key = { recentCallerKey(it.number) }) { caller ->
+                                    RecentCallerCard(
+                                        caller = caller,
+                                        onCall = { callNumber(caller.number) },
+                                        onText = { openText(caller.number) },
+                                        onDetails = {
+                                            detailCaller = caller
+                                            detailStats = null
+                                            scope.launch {
+                                                detailStats = repository.statsFor(caller.number, 30)
+                                            }
+                                        },
+                                        onAddToContacts = { addToContacts(context, caller) },
+                                        onBlock = { pendingSystemBlock = caller.number },
+                                        onRemove = {
+                                            hideCallerUntilNextCall(context, caller)
+                                            recentCallers = recentCallers.filterNot {
+                                                recentCallerKey(it.number) == recentCallerKey(caller.number)
+                                            }
+                                            Toast.makeText(
+                                                context,
+                                                "Removed from caller insights. It will return if this number calls again.",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    )
+                                }
                             }
-                        },
-                        onAddToContacts = { addToContacts(context, caller) },
-                        onBlock = {
-                            if (blockNumber(context, caller.number)) {
-                                scope.launch { blockedNumbers = blockedRepository.blockedNumbers() }
-                            }
-                        },
-                        onRemove = {
-                            hideCallerUntilNextCall(context, caller)
-                            recentCallers = recentCallers.filterNot {
-                                recentCallerKey(it.number) == recentCallerKey(caller.number)
-                            }
-                            Toast.makeText(
-                                context,
-                                "Removed from CallerLens recents. It will return if this number calls again.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    )
+                        } // Caller insights
+                    } // Recents
+                }
+            } // non-contacts tab
+        } // tab state provider
+    }
+}
+
+@Composable
+private fun CallHistoryCard(entry: CallHistoryEntry, rememberedName: String, contactName: String?, directoryName: String?, hasNote: Boolean, markedSpam: Boolean, onToggleSpam: () -> Unit, onLookup: () -> Unit, onJournal: () -> Unit, onProfile: () -> Unit, onCall: () -> Unit, onText: () -> Unit, onAdd: () -> Unit) {
+    val label = when (entry.type) {
+        CallLog.Calls.OUTGOING_TYPE -> "Outgoing"
+        CallLog.Calls.INCOMING_TYPE -> "Incoming"
+        CallLog.Calls.MISSED_TYPE -> "Missed"
+        CallLog.Calls.REJECTED_TYPE -> "Rejected"
+        CallLog.Calls.BLOCKED_TYPE -> "Blocked"
+        CallLog.Calls.VOICEMAIL_TYPE -> "Voicemail"
+        else -> "Other call"
+    }
+    val callable = entry.presentation == android.telecom.TelecomManager.PRESENTATION_ALLOWED && isUsablePhoneNumber(entry.number)
+    val logName = meaningfulCallerName(entry.name, entry.number)
+    val personalName = meaningfulCallerName(rememberedName, entry.number)
+    val shownName = contactName ?: logName ?: personalName ?: directoryName
+    val canLookup = canLookUpRecentCaller(entry.number, callable)
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+        Column {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(if (callable) shownName ?: formatPhoneNumber(entry.number) else fallbackCallerName(entry.presentation), style = MaterialTheme.typography.titleMedium)
+                if (callable && shownName != null) Text(formatPhoneNumber(entry.number) + if (logName == null && contactName == null) { if (personalName != null) " · Name you saved" else " · © OpenStreetMap contributors (unverified)" } else "", style = MaterialTheme.typography.bodySmall)
+                if (markedSpam) Text("Marked as spam by you", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                Text("$label • ${formatLastCall(entry.date)}${if (entry.duration > 0) " • ${durationLabel(entry.duration)}" else ""}", style = MaterialTheme.typography.bodySmall,
+                    color = if (entry.type == CallLog.Calls.MISSED_TYPE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (callable && logName == null && contactName == null) IconButton(onClick = onAdd) { Icon(Icons.Default.PersonAdd, "Add number to contacts") }
+            if (callable && smsDestination(entry.number) != null) FilledTonalIconButton(onClick = onText) { Icon(Icons.Default.Message, "Text this number") }
+            IconButton(onClick = onCall, enabled = callable) { Icon(Icons.Default.Call, "Call back") }
+        }
+        if (callable) Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val actionPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+            TextButton(onClick = onJournal, modifier = Modifier.weight(1f), contentPadding = actionPadding) {
+                Text(if (hasNote) "Edit journal" else "Add to journal", textAlign = TextAlign.Center)
+            }
+            TextButton(onClick = onProfile, modifier = Modifier.weight(1f), contentPadding = actionPadding) {
+                Text("Caller profile", textAlign = TextAlign.Center)
+            }
+            if (canMarkCallerSpam(entry.number, callable)) {
+                TextButton(onClick = onToggleSpam, modifier = Modifier.weight(1f), contentPadding = actionPadding,
+                    colors = ButtonDefaults.textButtonColors(contentColor = if (markedSpam) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)) {
+                    Text(if (markedSpam) "Remove spam" else "Mark as spam", textAlign = TextAlign.Center)
                 }
             }
+        }
+        if (canLookup) {
+            OutlinedButton(onClick = onLookup, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+                Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Look up caller")
+            }
+        }
         }
     }
 }
@@ -422,27 +827,25 @@ private fun BrandHeader(defaultDialer: Boolean) {
         Surface(
             modifier = Modifier.size(58.dp),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
+            color = Color(0xFF0A1450),
             shadowElevation = 6.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Default.Phone,
-                    contentDescription = null,
-                    modifier = Modifier.size(29.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null, modifier = Modifier.size(58.dp)
                 )
             }
         }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "CallerLens",
+                androidx.compose.ui.res.stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                "Know who’s calling — and how often.",
+                androidx.compose.ui.res.stringResource(R.string.app_tagline),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.82f)
             )
@@ -527,7 +930,7 @@ private fun PreferenceCard(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    if (checked) "Display stays awake while CallerLens is handling a call" else "Android may turn the display off normally",
+                    if (checked) "Display stays awake while RelayLink is handling a call" else "Android may turn the display off normally",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
                 )
@@ -655,19 +1058,19 @@ private fun BlockedNumbersScreen(
                 !canManage -> item {
                     EmptyStateCard(
                         title = "Blocked list unavailable",
-                        body = "CallerLens must be the default Phone app to manage Android's blocked numbers."
+                        body = "RelayLink must be the default Phone app to manage Android's blocked numbers."
                     )
                 }
                 loading -> item {
                     EmptyStateCard(
                         title = "Loading blocked numbers…",
-                        body = "CallerLens is checking Android's blocked-number list."
+                        body = "RelayLink is checking Android's blocked-number list."
                     )
                 }
                 blockedNumbers.isEmpty() -> item {
                     EmptyStateCard(
                         title = "No blocked numbers",
-                        body = "Numbers you block in CallerLens will appear here so you can unblock them later."
+                        body = "Numbers you block in RelayLink will appear here so you can unblock them later."
                     )
                 }
                 else -> items(blockedNumbers, key = { it.id }) { item ->
@@ -727,13 +1130,16 @@ private fun BlockedNumbersScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DialerCard(
     number: String,
     onNumberChange: (String) -> Unit,
     onDigit: (String) -> Unit,
     onBackspace: () -> Unit,
-    onCall: () -> Unit
+    onClearNumber: () -> Unit,
+    onCall: () -> Unit,
+    onLongDigit: (String) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -752,6 +1158,7 @@ private fun DialerCard(
                 value = number,
                 onValueChange = onNumberChange,
                 placeholder = { Text("Enter a phone number") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = MaterialTheme.typography.titleLarge.copy(
@@ -760,32 +1167,53 @@ private fun DialerCard(
                 ),
                 shape = RoundedCornerShape(18.dp),
                 trailingIcon = {
-                    IconButton(onClick = onBackspace, enabled = number.isNotEmpty()) {
-                        Icon(Icons.Default.Backspace, contentDescription = "Delete digit")
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .combinedClickable(
+                                enabled = number.isNotEmpty(),
+                                role = Role.Button,
+                                onClickLabel = "Delete last digit",
+                                onLongClickLabel = "Clear entire number",
+                                onClick = onBackspace,
+                                onLongClick = onClearNumber
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Backspace,
+                            contentDescription = "Delete digit",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = if (number.isNotEmpty()) 1f else 0.38f
+                            )
+                        )
                     }
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-                    focusedBorderColor = MaterialTheme.colorScheme.background,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.background.copy(alpha = 0.35f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                     focusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unfocusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    cursorColor = MaterialTheme.colorScheme.background
+                    cursorColor = MaterialTheme.colorScheme.primary
                 )
             )
 
             DialPad(
                 onDigit = onDigit,
                 onCall = onCall,
-                callEnabled = number.isNotBlank()
+                callEnabled = number.isNotBlank(),
+                onLongDigit = onLongDigit
             )
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DialPad(onDigit: (String) -> Unit, onCall: () -> Unit, callEnabled: Boolean) {
+private fun DialPad(onDigit: (String) -> Unit, onCall: () -> Unit, callEnabled: Boolean, onLongDigit: (String) -> Unit) {
     val rows = listOf(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
@@ -800,23 +1228,17 @@ private fun DialPad(onDigit: (String) -> Unit, onCall: () -> Unit, callEnabled: 
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 row.forEach { digit ->
-                    OutlinedButton(
-                        onClick = { onDigit(digit) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(58.dp),
+                    Surface(
+                        modifier = Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(18.dp))
+                            .combinedClickable(onClickLabel = "Enter $digit", onLongClickLabel = if (digit == "1") "Voicemail" else if (digit == "0") "Plus" else "Speed dial $digit", onClick = { onDigit(digit) }, onLongClick = { onLongDigit(digit) }),
                         shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.background.copy(alpha = 0.25f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ) {
-                        Text(
-                            digit,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text(digit, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(DialSearch.letters[digit.first()] ?: when(digit) { "1" -> "Voicemail"; "0" -> "+"; else -> " " }, style=MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }
@@ -830,10 +1252,10 @@ private fun DialPad(onDigit: (String) -> Unit, onCall: () -> Unit, callEnabled: 
                 .height(58.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.background,
-                contentColor = MaterialTheme.colorScheme.onBackground,
-                disabledContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.28f),
-                disabledContentColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
         ) {
             Icon(Icons.Default.Call, contentDescription = null)
@@ -867,8 +1289,8 @@ private fun SetupCard(title: String, body: String, button: String, onClick: () -
                 onClick = onClick,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text(button)
@@ -906,6 +1328,7 @@ private fun EmptyStateCard(title: String, body: String) {
 private fun RecentCallerCard(
     caller: RecentCaller,
     onCall: () -> Unit,
+    onText: () -> Unit,
     onDetails: () -> Unit,
     onAddToContacts: () -> Unit,
     onBlock: () -> Unit,
@@ -972,7 +1395,7 @@ private fun RecentCallerCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "Remove from recents",
+                        "Remove from caller insights",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
                     )
@@ -1034,14 +1457,19 @@ private fun RecentCallerCard(
                     )
                 }
 
-                Surface(
-                    modifier = Modifier.size(46.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground
-                ) {
-                    IconButton(onClick = onCall) {
-                        Icon(Icons.Default.Call, contentDescription = "Call back")
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (isUsablePhoneNumber(caller.number) && smsDestination(caller.number) != null) {
+                        FilledTonalIconButton(onClick = onText) { Icon(Icons.Default.Message, "Text this number") }
+                    }
+                    Surface(
+                        modifier = Modifier.size(46.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground
+                    ) {
+                        IconButton(onClick = onCall) {
+                            Icon(Icons.Default.Call, contentDescription = "Call back")
+                        }
                     }
                 }
             }
@@ -1100,8 +1528,8 @@ private fun CallerActionsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.background,
-        textContentColor = MaterialTheme.colorScheme.background,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(26.dp),
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1114,7 +1542,7 @@ private fun CallerActionsDialog(
                     Text(
                         formatPhoneNumber(caller.number),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.75f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -1137,7 +1565,7 @@ private fun CallerActionsDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.background
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Text("Close", fontWeight = FontWeight.Bold)
@@ -1158,7 +1586,7 @@ private fun PopupAction(
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.textButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.background
+            contentColor = MaterialTheme.colorScheme.onSurface
         )
     ) {
         Row(
@@ -1181,8 +1609,8 @@ private fun CallerDetailsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.background,
-        textContentColor = MaterialTheme.colorScheme.background,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(26.dp),
         title = {
             Text(
@@ -1240,7 +1668,7 @@ private fun CallerDetailsDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.background
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Text("Close", fontWeight = FontWeight.Bold)
@@ -1282,7 +1710,7 @@ private fun requiredPermissions(): Array<String> = buildList {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
 }.toTypedArray()
 
-private fun hasPermission(context: Context, permission: String): Boolean =
+internal fun hasPermission(context: Context, permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
 private fun placeCall(context: Context, number: String) {
@@ -1306,43 +1734,13 @@ private fun addToContacts(context: Context, caller: RecentCaller) {
         }
     }
 
-    if (intent.resolveActivity(context.packageManager) != null) {
-        context.startActivity(intent)
-    } else {
-        Toast.makeText(context, "No contacts app is available.", Toast.LENGTH_SHORT).show()
-    }
+    openContactIntent(context, intent)
 }
 
 private fun blockNumber(context: Context, number: String): Boolean {
-    if (!isUsablePhoneNumber(number)) {
-        Toast.makeText(context, "This caller did not provide a usable phone number.", Toast.LENGTH_SHORT).show()
-        return false
-    }
-    if (!BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
-        Toast.makeText(
-            context,
-            "CallerLens must be the default Phone app before it can block numbers.",
-            Toast.LENGTH_LONG
-        ).show()
-        return false
-    }
-
-    return try {
-        if (!BlockedNumberContract.isBlocked(context, number)) {
-            val values = ContentValues().apply {
-                put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number)
-            }
-            context.contentResolver.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI, values)
-        }
-        Toast.makeText(context, "Number blocked.", Toast.LENGTH_SHORT).show()
-        true
-    } catch (_: SecurityException) {
-        Toast.makeText(context, "Android did not allow CallerLens to block this number.", Toast.LENGTH_LONG).show()
-        false
-    } catch (_: Exception) {
-        Toast.makeText(context, "CallerLens could not block this number.", Toast.LENGTH_LONG).show()
-        false
-    }
+    val blocked = BlockedNumberRepository.blockNow(context, number)
+    Toast.makeText(context, if (blocked) "Number blocked by Android" else "Could not block this number. Check default app access and number.", Toast.LENGTH_LONG).show()
+    return blocked
 }
 
 private fun hideCallerUntilNextCall(context: Context, caller: RecentCaller) {

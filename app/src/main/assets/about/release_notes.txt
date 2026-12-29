@@ -1,0 +1,66 @@
+v0.6.13 — RelayLink
+• Your conversations, unified.
+• New name across the launcher, phone and messaging screens, notifications and settings.
+• Existing app identity and data are retained for compatible in-place updates.
+
+v0.6.12 — SMS and picture messaging
+• Set RelayLink as your default SMS app from Messages or Settings.
+• Review SMS and MMS links before sending. Check your cellular number in Group messaging setup for group replies.
+• Reuse contact results and load attachment details in batches when opening message history.
+• Retry failed downloads or recheck a saved picture in Messages → ⋮ → MMS recovery.
+• Review the messaging SIM and recent send or receive results in Reception diagnostics.
+• Carrier SMS and MMS only. Test a text and photo both ways before switching over. RCS is unsupported.
+
+v0.6.11 — MMS Conversation Identity Fix
+• Resolved SMS/MMS conversations keep their identity when the newest MMS has incomplete recipient information.
+• Recover the complete recipient set from Android thread metadata where available, with consistent older messages as the fallback.
+• Refresh and briefly retry delayed MMS recipient metadata; genuinely ambiguous groups stay unresolved and cannot be mistaken for individual threads.
+• Recents and Contacts continue to open the existing conversation directly.
+
+v0.6.10 — Direct Conversation Shortcuts
+• Recents and Contacts open the selected phone number's actual conversation, not New message.
+• If the number has no previous messages, the conversation stays empty, with the message field ready to use. No provider thread or message is created just by opening it.
+• Contacts now has a message bubble on each textable contact. For multiple numbers, choose the desired number.
+• Keypad and contact details use the same conversation flow. The New message composer remains a separate action in Messages.
+
+v0.6.9 — Default App Settings
+• Set RelayLink as the default Phone or SMS app directly from Settings.
+• Actual Android role status and checkmarks update after returning from the chooser.
+• SMS permissions can be granted from Settings after the SMS role is approved.
+• Manage Android defaults to switch either role back. Native SMS remains a debug-build development preview.
+
+v0.6.8 — Recent Call Texting & Conversation History
+• Text-message bubbles in All calls and Caller insights.
+• Recents, Contacts, Keypad and incoming SMS links reopen an existing one-to-one SMS/MMS conversation when available.
+• New-message recipient entry previews previous messages and can open the full thread, preserving drafts and group composition.
+• If another app holds the SMS role, text shortcuts open that app rather than trying to read its history.
+
+v0.6.7 — Message Web Links
+• Tap an underlined web link in an SMS or MMS caption to open it in Chrome.
+• If Chrome cannot open the address, RelayLink uses Android’s normal web handler.
+• Text selection, copying, message search and appearance preferences remain available.
+
+v0.6.6 — Personalization & App Identity
+• Redesigned Settings with separate Appearance, Calling, Messaging, Notifications, Protection Center, Privacy and About sections.
+• System, light and dark themes; five accent palettes, five outgoing bubble styles, four message text sizes and two conversation densities.
+• Global and per-conversation message-preview controls; Android sound/vibration settings for ordinary messages, warnings and optional Spam inbox alerts.
+• About displays the installed version and build, PGDevHouse website, release notes, privacy information, third-party license overview and reviewable bug-report diagnostics.
+• Existing spam, message organization, gallery, Save As, native SMS and experimental MMS behavior retained.
+
+v0.6.5 — Intelligent Spam Protection
+Local suspicious-message warnings, opt-in Spam review, trusted senders, shared Android block list and Protection Center.
+
+v0.6.4 — Conversation Organization & Save As
+Pin, favorite, archive, mute, scoped search, conversation details, shared gallery and the Android file picker.
+
+v0.6.3 — Native MMS & Group Messaging
+Experimental native MMS persistence, group replies, multiple attachments and notification actions.
+
+v0.6.2 — Message Management & Polish
+Message actions, drafts, forwarding, multi-selection and conversation improvements.
+
+v0.6.1 — Contact Names
+Contact identity in conversations and notifications.
+
+v0.6.0 — Message Selection & Notifications
+Partial text selection and incoming message previews.
