@@ -24,7 +24,7 @@ private fun attachmentName(part: MmsPart): String {
         "image/jpeg" -> "jpg"; "image/png" -> "png"; "image/gif" -> "gif"
         "video/mp4" -> "mp4"; "video/3gpp" -> "3gp"; else -> error("Unsupported attachment format")
     }
-    return "RelayLink-${UUID.randomUUID()}.$extension"
+    return "DialSpace-${UUID.randomUUID()}.$extension"
 }
 /** App-local conversation preferences; no message content or external sync. */
 internal class ConversationPreferences(context: Context) {

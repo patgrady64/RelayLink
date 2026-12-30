@@ -20,7 +20,7 @@ checks = {
     'Revoked access hides cached names': 'if (contactAccess) contactNames[number] else null' in ui,
     'Permission can be enabled directly from inbox': 'Allow contacts to show names' in ui,
     'Header does not repeat phone number': 'else "SMS / MMS"' in ui,
-    'Notification opens unchanged thread and keeps redacted public version': 'putExtra(MESSAGE_THREAD, threadId)' in repo and '.setContentTitle("RelayLink").setContentText("New message")' in repo,
+    'Notification opens unchanged thread and keeps redacted public version': 'putExtra(MESSAGE_THREAD, threadId)' in repo and '.setContentTitle("DialSpace").setContentText("New message")' in repo,
 }
 for label, ok in checks.items():
     assert ok, label

@@ -79,7 +79,7 @@ class DeepLookupStore(context: Context) : SQLiteOpenHelper(context.applicationCo
         val result = try {
             val reader = input.bufferedReader(Charsets.UTF_8)
             val header = reader.boundedLine()?.split('\t') ?: error("Empty data pack")
-            require(header.size == 3 && header[0] == "CALLERLENS-PACK-1") { "Not a RelayLink data pack" }
+            require(header.size == 3 && header[0] == "CALLERLENS-PACK-1") { "Not a DialSpace data pack" }
             val source = DataSource.valueOf(header[1]); val coverage = header[2]
             require(coverage.isNotBlank() && coverage.length <= 250)
             db.delete("entries", "source=?", arrayOf(source.name))

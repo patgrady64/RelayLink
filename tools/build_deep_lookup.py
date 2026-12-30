@@ -62,7 +62,7 @@ class Links(HTMLParser):
             if p.scheme=='https' and p.hostname=='www.ftc.gov' and re.search(r'DNC_Complaint_Numbers_\d{4}-\d{2}-\d{2}\.csv$',p.path,re.I): self.urls.append(url)
 
 def download(url,path):
-    req=urllib.request.Request(url,headers={'User-Agent':'RelayLink public dataset builder/0.5 (manual download)'})
+    req=urllib.request.Request(url,headers={'User-Agent':'DialSpace public dataset builder/0.5 (manual download)'})
     with urllib.request.urlopen(req,timeout=90) as src,open(path,'wb') as dst:
         total=0
         while chunk:=src.read(65536):
@@ -71,7 +71,7 @@ def download(url,path):
             dst.write(chunk)
 
 def ftc_fetch(root, days):
-    req=urllib.request.Request(FTC,headers={'User-Agent':'RelayLink public dataset builder/0.5'})
+    req=urllib.request.Request(FTC,headers={'User-Agent':'DialSpace public dataset builder/0.5'})
     with urllib.request.urlopen(req,timeout=60) as response: html=response.read(4*1024*1024).decode('utf-8','replace')
     parser=Links();parser.feed(html)
     urls=sorted(set(parser.urls),reverse=True)[:days]

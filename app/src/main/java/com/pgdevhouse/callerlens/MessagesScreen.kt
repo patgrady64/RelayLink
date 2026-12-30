@@ -61,7 +61,7 @@ import com.pgdevhouse.callerlens.messaging.*
 import com.pgdevhouse.callerlens.data.ContactsRepository
 import com.pgdevhouse.callerlens.data.PhoneContact
 import com.pgdevhouse.callerlens.data.ConversationDensity
-import com.pgdevhouse.callerlens.ui.theme.LocalRelayLinkAppearance
+import com.pgdevhouse.callerlens.ui.theme.LocalDialSpaceAppearance
 import com.pgdevhouse.callerlens.ui.theme.messageBodyStyle
 import com.pgdevhouse.callerlens.ui.theme.outgoingBubbleColors
 import kotlinx.coroutines.CancellationException
@@ -79,7 +79,7 @@ internal data class MessageRequest(val sequence: Int = 0, val address: String = 
 internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageRequest, onCall: (String) -> Unit, onProtection: () -> Unit) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val appearance = LocalRelayLinkAppearance.current
+    val appearance = LocalDialSpaceAppearance.current
     val compact = appearance.density == ConversationDensity.COMPACT
     val bubbleColors = outgoingBubbleColors()
     val repository = remember(context) { SmsRepository(context) }
@@ -563,7 +563,7 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
                 Text(if (msg.incoming) msg.sender else msg.address)
                 Text("${if (msg.mediaKey == null) "SMS" else "MMS"} · ${if (msg.incoming) "Received" else msg.status.ifBlank { "Outgoing" }}")
                 Text("Recorded: ${DateFormat.getDateTimeInstance().format(Date(msg.date))}")
-                if (msg.mediaKey != null) Text(if (msg.mediaKey.startsWith("mms:")) "Stored in Android’s MMS database." else "Private RelayLink MMS record.", style = MaterialTheme.typography.bodySmall)
+                if (msg.mediaKey != null) Text(if (msg.mediaKey.startsWith("mms:")) "Stored in Android’s MMS database." else "Private DialSpace MMS record.", style = MaterialTheme.typography.bodySmall)
             }
         }, confirmButton = { TextButton(onClick = { messageInfo = null }) { Text("Done") } })
     }
@@ -602,7 +602,7 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
         var own by remember(sub) { mutableStateOf(identity.configured(sub)) }
         AlertDialog(onDismissRequest = { groupSettings = false }, title = { Text("Group messaging setup") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("RelayLink needs to recognize your own cellular number to route incoming group replies safely. This setting applies to your current default SMS SIM. Leave blank to try Android’s SIM number.")
+                Text("DialSpace needs to recognize your own cellular number to route incoming group replies safely. This setting applies to your current default SMS SIM. Leave blank to try Android’s SIM number.")
                 OutlinedTextField(own, { own = it }, label = { Text("Your cellular number") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
                 Text("Use your carrier number (not a Google Voice test number).", style = MaterialTheme.typography.bodySmall)
             } },
@@ -612,7 +612,7 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
             }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { groupSettings = false }) { Text("Cancel") } })
     }
-    if (warning) AlertDialog(onDismissRequest = { warning = false }, title = { Text("Set RelayLink as default SMS app?") }, text = { Text("RelayLink will receive your texts and picture messages. RCS is unsupported. Carrier compatibility varies and incoming MMS may be lost if delivery fails. Test a text and a picture in both directions before relying on it. You can switch back in Android settings.") }, confirmButton = { TextButton(onClick = {
+    if (warning) AlertDialog(onDismissRequest = { warning = false }, title = { Text("Set DialSpace as default SMS app?") }, text = { Text("DialSpace will receive your texts and picture messages. RCS is unsupported. Carrier compatibility varies and incoming MMS may be lost if delivery fails. Test a text and a picture in both directions before relying on it. You can switch back in Android settings.") }, confirmButton = { TextButton(onClick = {
         warning = false
         val rm = context.getSystemService(RoleManager::class.java)
         if (rm.isRoleAvailable(RoleManager.ROLE_SMS)) roleRequest.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))
@@ -688,7 +688,7 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
         if (info != null) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) { Text(info!!, Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall) }
         if (!ready) {
             if (fixedRecipient) {
-                Text(if (nativeSmsBuild(context)) "Allow RelayLink to access SMS to see this conversation."
+                Text(if (nativeSmsBuild(context)) "Allow DialSpace to access SMS to see this conversation."
                     else "SMS is unavailable on this device. You can open this number in your default messaging app.",
                     style = MaterialTheme.typography.bodyMedium)
                 if (nativeSmsBuild(context)) {
@@ -709,7 +709,7 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Text and picture messages", style = MaterialTheme.typography.titleLarge)
                             Text(if (role) "Allow SMS permissions to load your conversations and send messages."
-                                else "Choose RelayLink as your default SMS app to receive texts and photos here. Your phone app setting stays the same.")
+                                else "Choose DialSpace as your default SMS app to receive texts and photos here. Your phone app setting stays the same.")
                             if (!nativeSmsBuild(context)) Text("Android does not offer SMS on this device.")
                             else if (!role) Button(onClick = { warning = true }, modifier = Modifier.fillMaxWidth()) { Text("Set default SMS app") }
                             else {

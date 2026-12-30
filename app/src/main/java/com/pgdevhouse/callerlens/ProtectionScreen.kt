@@ -167,12 +167,12 @@ internal fun ProtectionCenter(blockedCalls: Int?, onClose: () -> Unit, onSpam: (
                         Text("Manage a sender", style = MaterialTheme.typography.titleLarge)
                         OutlinedTextField(number, { number = it }, Modifier.fillMaxWidth(), label = { Text("Phone number or SMS sender") }, singleLine = true)
                         Button(enabled = protectionKey(number) != null, onClick = { selected = number.trim(); number = "" }, modifier = Modifier.fillMaxWidth()) { Text("Manage sender") }
-                        Text("Trust and spam labels are local. Android blocking stops calls and messages before RelayLink receives them.", style = MaterialTheme.typography.bodySmall)
+                        Text("Trust and spam labels are local. Android blocking stops calls and messages before DialSpace receives them.", style = MaterialTheme.typography.bodySmall)
                         message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                     }
                     item { Text("Blocked by Android", style = MaterialTheme.typography.titleMedium) }
                     if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    else if (!listAvailable) item { Text("Block list unavailable. Set RelayLink as the default Phone or SMS app and refresh.") }
+                    else if (!listAvailable) item { Text("Block list unavailable. Set DialSpace as the default Phone or SMS app and refresh.") }
                     else if (blocked.isEmpty()) item { Text("No blocked numbers.") }
                     items(blocked, key = { "block:${it.id}" }) { entry ->
                         ListItem(headlineContent = { Text(entry.number) }, leadingContent = { Icon(Icons.Default.Block, null) },
@@ -253,7 +253,7 @@ internal fun SenderProtectionDialog(sender: String, onClose: () -> Unit, onChang
     }
     if (confirm) {
         AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Block calls and messages?") },
-            text = { Text("Android may discard future calls and messages from $sender before RelayLink can save them. They will not appear in the Spam inbox. Existing history is unchanged.") },
+            text = { Text("Android may discard future calls and messages from $sender before DialSpace can save them. They will not appear in the Spam inbox. Existing history is unchanged.") },
             confirmButton = { TextButton(onClick = {
                 confirm = false; busy = true
                 scope.launch {

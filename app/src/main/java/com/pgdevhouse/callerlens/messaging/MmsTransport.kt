@@ -33,7 +33,7 @@ internal suspend fun readMmsPart(context: Context, uri: Uri): MmsPart = withCont
 // Only explicit Send actions call this transport. No automatic retries.
 @Suppress("DEPRECATION")
 internal suspend fun sendTestMms(context: Context, recipients: List<String>, body: String, media: List<MmsPart>, conversation: Boolean = false): Long = withContext(Dispatchers.IO) {
-    check(nativeSmsBuild(context) && smsReady(context)) { "Choose RelayLink as your SMS app and allow messaging permissions first." }
+    check(nativeSmsBuild(context) && smsReady(context)) { "Choose DialSpace as your SMS app and allow messaging permissions first." }
     val sub = SubscriptionManager.getDefaultSmsSubscriptionId()
     check(SubscriptionManager.isValidSubscriptionId(sub)) { "Select a default SMS SIM first." }
     val manager = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java).createForSubscriptionId(sub) else SmsManager.getSmsManagerForSubscriptionId(sub)

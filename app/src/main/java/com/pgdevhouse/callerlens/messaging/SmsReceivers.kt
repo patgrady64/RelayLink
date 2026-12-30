@@ -155,8 +155,8 @@ class MessageNotificationReceiver : BroadcastReceiver() {
                         val expected = recipients.map { groupKey(context, it, sub) }.toSet()
                         val latest = conversations(repo.rows(thread), directConversationNumberKey(context)).firstOrNull { it.threadId == thread }
                         val actual = mmsRecipients(latest?.address.orEmpty())?.map { groupKey(context, it, sub) }?.toSet()
-                        check(expected == actual) { "Conversation recipients changed. Open RelayLink." }
-                        check(Telephony.Threads.getOrCreateThreadId(context, recipients.toSet()) == thread) { "Thread changed. Open RelayLink." }
+                        check(expected == actual) { "Conversation recipients changed. Open DialSpace." }
+                        check(Telephony.Threads.getOrCreateThreadId(context, recipients.toSet()) == thread) { "Thread changed. Open DialSpace." }
                         if (recipients.size == 1) repo.send(recipients.single(), text)
                         else sendTestMms(context, recipients, text, emptyList(), conversation = true)
                     }
@@ -164,7 +164,7 @@ class MessageNotificationReceiver : BroadcastReceiver() {
                 }
                 context.getSystemService(android.app.NotificationManager::class.java).cancel(1000 + (thread % 100000).toInt())
             } catch (_: Exception) {
-                runCatching { smsNotification(context, thread, preview = "Action could not be completed. Open RelayLink to check the conversation.", replyAddress = null) }
+                runCatching { smsNotification(context, thread, preview = "Action could not be completed. Open DialSpace to check the conversation.", replyAddress = null) }
             } finally { pending.finish() }
         }
     }

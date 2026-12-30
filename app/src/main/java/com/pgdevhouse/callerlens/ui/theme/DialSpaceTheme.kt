@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val RelayLinkDark = darkColorScheme(
+private val DialSpaceDark = darkColorScheme(
     primary = Color(0xFF81B7FF), onPrimary = Color(0xFF08234A),
     primaryContainer = Color(0xFF173B70), onPrimaryContainer = Color(0xFFD7E7FF),
     secondary = Color(0xFF1D3049), onSecondary = Color(0xFFE1ECFA),
@@ -34,7 +34,7 @@ private val RelayLinkDark = darkColorScheme(
     errorContainer = Color(0xFF6B2336), onErrorContainer = Color(0xFFFFD9DE)
 )
 
-private val RelayLinkLight = lightColorScheme(
+private val DialSpaceLight = lightColorScheme(
     primary = Color(0xFF145EAD), onPrimary = Color.White,
     primaryContainer = Color(0xFFD8E8FF), onPrimaryContainer = Color(0xFF08234A),
     secondary = Color(0xFFE1EAF6), onSecondary = Color(0xFF182D47),
@@ -49,7 +49,7 @@ private val RelayLinkLight = lightColorScheme(
     error = Color(0xFFB32643), onError = Color.White
 )
 
-private val RelayLinkTypography = Typography(
+private val DialSpaceTypography = Typography(
     headlineLarge = TextStyle(
         fontWeight = FontWeight.ExtraBold,
         fontSize = 30.sp,
@@ -101,14 +101,14 @@ private val RelayLinkTypography = Typography(
     )
 )
 
-private val RelayLinkShapes = Shapes(
+private val DialSpaceShapes = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(26.dp)
 )
 
-val LocalRelayLinkAppearance = staticCompositionLocalOf { AppearanceSettings() }
-val LocalRelayLinkDark = staticCompositionLocalOf { true }
+val LocalDialSpaceAppearance = staticCompositionLocalOf { AppearanceSettings() }
+val LocalDialSpaceDark = staticCompositionLocalOf { true }
 
 private data class AccentPalette(val dark: Color, val darkInk: Color, val darkContainer: Color, val darkContainerInk: Color,
     val light: Color, val lightContainer: Color, val lightContainerInk: Color)
@@ -122,7 +122,7 @@ private fun accentPalette(style: AccentStyle): AccentPalette? = when (style) {
 }
 
 fun accentSwatch(style: AccentStyle, dark: Boolean): Color {
-    val p = accentPalette(style) ?: return if (dark) RelayLinkDark.primary else RelayLinkLight.primary
+    val p = accentPalette(style) ?: return if (dark) DialSpaceDark.primary else DialSpaceLight.primary
     return if (dark) p.dark else p.light
 }
 private fun accentScheme(base: ColorScheme, style: AccentStyle, dark: Boolean): ColorScheme {
@@ -132,8 +132,8 @@ private fun accentScheme(base: ColorScheme, style: AccentStyle, dark: Boolean): 
 }
 
 @Composable
-fun outgoingBubbleColors(style: BubbleStyle = LocalRelayLinkAppearance.current.bubbles): Pair<Color, Color> {
-    val dark = LocalRelayLinkDark.current
+fun outgoingBubbleColors(style: BubbleStyle = LocalDialSpaceAppearance.current.bubbles): Pair<Color, Color> {
+    val dark = LocalDialSpaceDark.current
     val scheme = MaterialTheme.colorScheme
     return when (style) {
         BubbleStyle.ACCENT -> scheme.primaryContainer to scheme.onPrimaryContainer
@@ -145,18 +145,18 @@ fun outgoingBubbleColors(style: BubbleStyle = LocalRelayLinkAppearance.current.b
 }
 @Composable
 fun messageBodyStyle(base: TextStyle = MaterialTheme.typography.bodyLarge): TextStyle {
-    val factor = LocalRelayLinkAppearance.current.textSize.scale
+    val factor = LocalDialSpaceAppearance.current.textSize.scale
     // Keep Android's font scale; these SP values are additionally scaled by the user's in-app selection.
     return base.copy(fontSize = base.fontSize * factor, lineHeight = base.lineHeight * factor)
 }
 
 @Composable
-fun RelayLinkTheme(darkTheme: Boolean = true, appearance: AppearanceSettings = AppearanceSettings(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalRelayLinkAppearance provides appearance, LocalRelayLinkDark provides darkTheme) {
+fun DialSpaceTheme(darkTheme: Boolean = true, appearance: AppearanceSettings = AppearanceSettings(), content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDialSpaceAppearance provides appearance, LocalDialSpaceDark provides darkTheme) {
         MaterialTheme(
-            colorScheme = accentScheme(if (darkTheme) RelayLinkDark else RelayLinkLight, appearance.accent, darkTheme),
-            typography = RelayLinkTypography,
-            shapes = RelayLinkShapes,
+            colorScheme = accentScheme(if (darkTheme) DialSpaceDark else DialSpaceLight, appearance.accent, darkTheme),
+            typography = DialSpaceTypography,
+            shapes = DialSpaceShapes,
             content = content
         )
     }

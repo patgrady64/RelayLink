@@ -1,16 +1,16 @@
-RelayLink — privacy information for the development preview
+DialSpace — privacy information for the development preview
 
-RelayLink uses Android's phone, call-log, contacts and (when set as the default SMS app) SMS/MMS access to provide its core functions. The app reads the permissions you grant, displays contacts and call history, and writes contacts or messages only through their corresponding user actions or incoming delivery. Cellular calls and SMS/MMS use Android and your carrier, whose terms and retention practices apply.
+DialSpace uses Android's phone, call-log, contacts and (when set as the default SMS app) SMS/MMS access to provide its core functions. The app reads the permissions you grant, displays contacts and call history, and writes contacts or messages only through their corresponding user actions or incoming delivery. Cellular calls and SMS/MMS use Android and your carrier, whose terms and retention practices apply.
 
 Automatic caller lookup and suspicious-message scoring use local data and rules. The app does not upload message bodies or call history to a PGDevHouse classification server. User-requested public data-pack downloads use the configured data source; explicit web searches can send the searched number or search terms to the chosen service. Opening a website, sending email or sharing a photo transfers information to the selected external app or provider. No automatic report submission is included.
 
-Android stores the native call log, contacts and compatible SMS/MMS. RelayLink also keeps local preferences, message drafts, notes, spam/trust rules, diagnostic metadata and experimental private MMS copies as needed. Sensitive local stores including journal, drafts, conversation flags, spam rules, SIM identity and lookup databases are excluded from Android app backup; Android and other apps may have separate backup or synchronization settings. Removing the app or clearing its data can remove local-only records; it is not a safe method of moving message history.
+Android stores the native call log, contacts and compatible SMS/MMS. DialSpace also keeps local preferences, message drafts, notes, spam/trust rules, diagnostic metadata and experimental private MMS copies as needed. Sensitive local stores including journal, drafts, conversation flags, spam rules, SIM identity and lookup databases are excluded from Android app backup; Android and other apps may have separate backup or synchronization settings. Removing the app or clearing its data can remove local-only records; it is not a safe method of moving message history.
 
 Notification previews can be disabled for all messages or individual conversations. Android determines lock-screen visibility and channel sound/vibration. Spam review retains delivered messages; explicit Android blocking can discard calls and messages before delivery. Automatic filtering is optional and cannot guarantee recognition of every scam or legitimate message.
 
 Diagnostics and bug reports are generated locally. The report draft does not automatically include phone numbers, contact names, message bodies or photos. Review anything you choose to add or share before sending it via an external email app. Never include real verification codes or other sensitive content.
 
-Messaging relies on your carrier for SMS and MMS. RelayLink does not provide RCS. Failed MMS notices may remain in private storage for manual recovery. This information describes the current development build; the final published privacy policy and store data-safety disclosures must be reviewed before release.
+Messaging relies on your carrier for SMS and MMS. DialSpace does not provide RCS. Failed MMS notices may remain in private storage for manual recovery. This information describes the current development build; the final published privacy policy and store data-safety disclosures must be reviewed before release.
 
 Developer: PGDevHouse
 Website: https://pgdevhouse.vercel.app/

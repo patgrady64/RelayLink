@@ -12,7 +12,7 @@ checks = {
     'Image preview remains clickable': 'onImage(images, images.indexOf(part))' in ui,
     'SMS actual preview after saved': receiver.index('Saved to Android inbox') < receiver.index('smsNotification(context, thread, sender = address, preview = smsPreview(body), analysisText = body)'),
     'Expanded message preview': '.setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))' in repo,
-    'Public lockscreen redacts sender and message': '.setContentTitle("RelayLink").setContentText("New message")' in repo and '.setPublicVersion(publicVersion)' in repo,
+    'Public lockscreen redacts sender and message': '.setContentTitle("DialSpace").setContentText("New message")' in repo and '.setPublicVersion(publicVersion)' in repo,
     'Notification still opens original thread': 'putExtra(MESSAGE_THREAD, threadId)' in repo and 'putExtra(OPEN_MESSAGES, true)' in repo,
     'MMS sender from decoded message or notice': 'sender = decoded.sender ?: runCatching { decodeMmsNotice' in mms,
     'Group capture never routes to guessed conversation': 'ConversationMms(context).received(id, decoded, sender, sub' in mms and 'sender == null || people == null' in mms,

@@ -101,7 +101,7 @@ internal fun VoicemailScreen(modifier: Modifier = Modifier) {
                 Text(if (number.isBlank()) "Uses the voicemail number configured by your carrier." else "Custom mailbox: $number")
                 Button(onClick = { if (hasPermission(context,Manifest.permission.CALL_PHONE)) dialVoicemail(context,number) else permission.launch(Manifest.permission.CALL_PHONE) }) { Text("Call voicemail") }
                 TextButton(onClick = { editing = true }) { Text("Configure mailbox number") }
-                Text("Listen to and manage messages using your carrier's prompts. Visual voicemail messages and playback are not available in RelayLink yet.", style = MaterialTheme.typography.bodySmall)
+                Text("Listen to and manage messages using your carrier's prompts. Visual voicemail messages and playback are not available in DialSpace yet.", style = MaterialTheme.typography.bodySmall)
             }
         }
     }

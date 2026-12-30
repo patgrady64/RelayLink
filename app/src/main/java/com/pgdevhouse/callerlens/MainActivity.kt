@@ -133,7 +133,7 @@ import com.pgdevhouse.callerlens.data.canMarkCallerSpam
 import com.pgdevhouse.callerlens.data.isDirectoryNumber
 import com.pgdevhouse.callerlens.data.isUsablePhoneNumber
 import com.pgdevhouse.callerlens.data.normalizedPhoneKey
-import com.pgdevhouse.callerlens.ui.theme.RelayLinkTheme
+import com.pgdevhouse.callerlens.ui.theme.DialSpaceTheme
 import com.pgdevhouse.callerlens.messaging.*
 import androidx.compose.material.icons.filled.Message
 import kotlinx.coroutines.delay
@@ -184,6 +184,10 @@ class MainActivity : ComponentActivity() {
         handleMessageIntent(intent)
         if (intent.getBooleanExtra(JournalReminderReceiver.OPEN_JOURNAL, false)) journalRequest++
     }
+    override fun onResume() {
+        super.onResume()
+        com.pgdevhouse.callerlens.messaging.DeferredNotifications.flush(this)
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val initialNumber = intent?.data?.takeIf { it.scheme == "tel" }?.schemeSpecificPart.orEmpty()
@@ -196,15 +200,15 @@ class MainActivity : ComponentActivity() {
             val appearance = remember(revision) { personalization.appearance() }
             val dark = appearance.dark(isSystemInDarkTheme())
             SideEffect { applySystemBars(dark) }
-            RelayLinkTheme(darkTheme = dark, appearance = appearance) {
-                RelayLinkHome(initialNumber = initialNumber, journalRequest = journalRequest, incomingMessage = messageRequest, appearance = appearance, onAppearance = personalization::setAppearance)
+            DialSpaceTheme(darkTheme = dark, appearance = appearance) {
+                DialSpaceHome(initialNumber = initialNumber, journalRequest = journalRequest, incomingMessage = messageRequest, appearance = appearance, onAppearance = personalization::setAppearance)
             }
         }
     }
 }
 
 @Composable
-private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: Int, incomingMessage: MessageRequest, appearance: AppearanceSettings, onAppearance: (AppearanceSettings) -> Unit) {
+private fun MainActivity.DialSpaceHome(initialNumber: String, journalRequest: Int, incomingMessage: MessageRequest, appearance: AppearanceSettings, onAppearance: (AppearanceSettings) -> Unit) {
     val context = this
     val repository = remember(context) { CallLogRepository(context) }
     val blockedRepository = remember(context) { BlockedNumberRepository(context) }
@@ -420,7 +424,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                         blockedNumbers = blockedRepository.blockedNumbers()
                         Toast.makeText(context, "Number unblocked.", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(context, "RelayLink could not unblock this number.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "DialSpace could not unblock this number.", Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -430,7 +434,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
 
     pendingSystemBlock?.let { number ->
         AlertDialog(onDismissRequest = { pendingSystemBlock = null }, title = { Text("Block calls and messages?") },
-            text = { Text("Android may discard future calls and texts from $number before RelayLink receives them. Existing history is unchanged.") },
+            text = { Text("Android may discard future calls and texts from $number before DialSpace receives them. Existing history is unchanged.") },
             confirmButton = { TextButton(onClick = {
                 pendingSystemBlock = null
                 if (blockNumber(context, number)) scope.launch { blockedNumbers = blockedRepository.blockedNumbers() }
@@ -485,7 +489,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
             } else if (selectedTab == HomeTab.VOICEMAIL) {
                 VoicemailScreen(Modifier.padding(padding))
             } else if (selectedTab == HomeTab.SETTINGS) {
-                RelayLinkSettings(
+                DialSpaceSettings(
                     modifier = Modifier.padding(padding), appearance = appearance, onAppearance = onAppearance,
                     defaultDialer = defaultDialer, permissionsGranted = permissionsGranted, fullScreenAllowed = fullScreenAllowed,
                     keepScreenOn = keepScreenOnDuringCall, onKeepScreenOn = { enabled ->
@@ -535,7 +539,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                         item {
                             SectionHeader(
                                 title = "Finish setup",
-                                subtitle = "RelayLink works best with all phone permissions enabled"
+                                subtitle = "DialSpace works best with all phone permissions enabled"
                             )
                         }
                     }
@@ -544,8 +548,8 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                         item {
                             SetupCard(
                                 title = "Default phone app",
-                                body = "Make RelayLink your Phone app so Android routes incoming and active calls through it.",
-                                button = "Set RelayLink as default",
+                                body = "Make DialSpace your Phone app so Android routes incoming and active calls through it.",
+                                button = "Set DialSpace as default",
                                 onClick = {
                                     val roleManager = context.getSystemService(RoleManager::class.java)
                                     if (roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
@@ -560,7 +564,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                         item {
                             SetupCard(
                                 title = "Call history & contacts",
-                                body = "These permissions let RelayLink show caller names, frequency, and previous call outcomes.",
+                                body = "These permissions let DialSpace show caller names, frequency, and previous call outcomes.",
                                 button = "Grant permissions",
                                 onClick = { permissionLauncher.launch(requiredPermissions()) }
                             )
@@ -571,7 +575,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                         item {
                             SetupCard(
                                 title = "Incoming-call display",
-                                body = "Allow full-screen incoming calls so RelayLink can appear over the lock screen when Android permits it.",
+                                body = "Allow full-screen incoming calls so DialSpace can appear over the lock screen when Android permits it.",
                                 button = "Open full-screen call setting",
                                 onClick = {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -589,7 +593,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                     if (selectedTab == HomeTab.KEYPAD) item {
                         SectionHeader(
                             title = "Dialer",
-                            subtitle = "Place a call without leaving RelayLink"
+                            subtitle = "Place a call without leaving DialSpace"
                         )
                         Spacer(Modifier.height(8.dp))
                         Row(
@@ -737,7 +741,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                                 item {
                                     EmptyStateCard(
                                         title = "No recent incoming callers",
-                                        body = "RelayLink will group incoming calls from the last 30 days here."
+                                        body = "DialSpace will group incoming calls from the last 30 days here."
                                     )
                                 }
                             } else {
@@ -944,7 +948,7 @@ private fun PreferenceCard(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    if (checked) "Display stays awake while RelayLink is handling a call" else "Android may turn the display off normally",
+                    if (checked) "Display stays awake while DialSpace is handling a call" else "Android may turn the display off normally",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
                 )
@@ -1072,19 +1076,19 @@ private fun BlockedNumbersScreen(
                 !canManage -> item {
                     EmptyStateCard(
                         title = "Blocked list unavailable",
-                        body = "RelayLink must be the default Phone app to manage Android's blocked numbers."
+                        body = "DialSpace must be the default Phone app to manage Android's blocked numbers."
                     )
                 }
                 loading -> item {
                     EmptyStateCard(
                         title = "Loading blocked numbers…",
-                        body = "RelayLink is checking Android's blocked-number list."
+                        body = "DialSpace is checking Android's blocked-number list."
                     )
                 }
                 blockedNumbers.isEmpty() -> item {
                     EmptyStateCard(
                         title = "No blocked numbers",
-                        body = "Numbers you block in RelayLink will appear here so you can unblock them later."
+                        body = "Numbers you block in DialSpace will appear here so you can unblock them later."
                     )
                 }
                 else -> items(blockedNumbers, key = { it.id }) { item ->

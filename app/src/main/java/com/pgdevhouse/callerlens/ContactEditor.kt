@@ -43,7 +43,7 @@ internal fun ContactEditor(contact: PhoneContact?, onDismiss: () -> Unit, onSave
     val current = selected
     if (current == null) AlertDialog(onDismissRequest = onDismiss,title = { Text(if (contact == null) "New contact" else "Edit contact") },text = {
         Column {
-            if (!granted) { Text("Allow RelayLink to save changes to Android contacts."); Button(onClick = { permission.launch(Manifest.permission.WRITE_CONTACTS) }) { Text("Allow editing") } }
+            if (!granted) { Text("Allow DialSpace to save changes to Android contacts."); Button(onClick = { permission.launch(Manifest.permission.WRITE_CONTACTS) }) { Text("Allow editing") } }
             else if (error != null) Text(error!!)
             else if (sources == null) CircularProgressIndicator()
             else { Text("Choose the contact source to edit. Other linked accounts are unchanged."); sources!!.forEach { source -> TextButton(onClick = { selected = source }) { Text("${source.account} · ${source.name.ifBlank { "Unnamed" }} · ${source.phones.size} numbers") } } }

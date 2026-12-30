@@ -1,10 +1,16 @@
-v0.6.13 — RelayLink
+v0.6.15 — Messaging reliability and call history
+• The app is now called DialSpace.
+• Clearer recipient status while a new conversation loads.
+• Message alerts wait until Do Not Disturb ends.
+• Recents has call type icons, filters and date groups.
+
+v0.6.13 — DialSpace
 • Your conversations, unified.
 • New name across the launcher, phone and messaging screens, notifications and settings.
 • Existing app identity and data are retained for compatible in-place updates.
 
 v0.6.12 — SMS and picture messaging
-• Set RelayLink as your default SMS app from Messages or Settings.
+• Set DialSpace as your default SMS app from Messages or Settings.
 • Review SMS and MMS links before sending. Check your cellular number in Group messaging setup for group replies.
 • Reuse contact results and load attachment details in batches when opening message history.
 • Retry failed downloads or recheck a saved picture in Messages → ⋮ → MMS recovery.
@@ -24,7 +30,7 @@ v0.6.10 — Direct Conversation Shortcuts
 • Keypad and contact details use the same conversation flow. The New message composer remains a separate action in Messages.
 
 v0.6.9 — Default App Settings
-• Set RelayLink as the default Phone or SMS app directly from Settings.
+• Set DialSpace as the default Phone or SMS app directly from Settings.
 • Actual Android role status and checkmarks update after returning from the chooser.
 • SMS permissions can be granted from Settings after the SMS role is approved.
 • Manage Android defaults to switch either role back. Native SMS remains a debug-build development preview.
@@ -37,7 +43,7 @@ v0.6.8 — Recent Call Texting & Conversation History
 
 v0.6.7 — Message Web Links
 • Tap an underlined web link in an SMS or MMS caption to open it in Chrome.
-• If Chrome cannot open the address, RelayLink uses Android’s normal web handler.
+• If Chrome cannot open the address, DialSpace uses Android’s normal web handler.
 • Text selection, copying, message search and appearance preferences remain available.
 
 v0.6.6 — Personalization & App Identity

@@ -10,18 +10,18 @@ source = main / "java/com/pgdevhouse/callerlens"
 android = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(main / "AndroidManifest.xml").getroot()
 resources = {item.attrib["name"]: item.text for item in ET.parse(main / "res/values/strings.xml").getroot()}
-assert resources["app_name"] == "RelayLink"
+assert resources["app_name"] == "DialSpace"
 assert resources["app_tagline"] == "Your conversations, unified."
 assert manifest.find("application").attrib[android + "label"] == "@string/app_name"
-assert 'rootProject.name = "RelayLink"' in (root / "settings.gradle.kts").read_text()
+assert 'rootProject.name = "DialSpace"' in (root / "settings.gradle.kts").read_text()
 build = (app / "build.gradle.kts").read_text()
 assert 'applicationId = "com.pgdevhouse.callerlens"' in build
 assert 'namespace = "com.pgdevhouse.callerlens"' in build
-assert 'versionCode = 35' in build and 'versionName = "0.6.14"' in build
+assert 'versionCode = 36' in build and 'versionName = "0.6.15"' in build
 assert any(s.attrib[android+"name"] == ".telecom.CallerLensInCallService"
            for s in manifest.findall("application/service"))
-assert "class CallerLensInCallService : RelayLinkInCallService()" in (source / "telecom/RelayLinkInCallService.kt").read_text()
-for name in ("MainActivity.kt", "RelayLinkSettings.kt"):
+assert "class CallerLensInCallService : DialSpaceInCallService()" in (source / "telecom/DialSpaceInCallService.kt").read_text()
+for name in ("MainActivity.kt", "DialSpaceSettings.kt"):
     assert "R.string.app_name" in (source / name).read_text()
     assert "R.string.app_tagline" in (source / name).read_text()
 for path in source.rglob("*.kt"):
@@ -31,4 +31,4 @@ for path in source.rglob("*.kt"):
 assert "caller_lens_settings" in (source / "data/PersonalizationStore.kt").read_text()
 assert "caller_lens_sms" in (source / "messaging/SmsRepository.kt").read_text()
 assert "CALLERLENS-PACK-1" in (source / "data/DeepLookup.kt").read_text()
-print("RelayLink branding and in-place update identifiers verified.")
+print("DialSpace branding and in-place update identifiers verified.")

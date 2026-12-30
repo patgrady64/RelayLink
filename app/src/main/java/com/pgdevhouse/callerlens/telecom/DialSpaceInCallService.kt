@@ -28,7 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-open class RelayLinkInCallService : InCallService() {
+open class DialSpaceInCallService : InCallService() {
 
     private val warnedCalls = mutableSetOf<Call>()
     private val notificationCallbacks = mutableMapOf<Call, Call.Callback>()
@@ -220,7 +220,7 @@ open class RelayLinkInCallService : InCallService() {
         val notificationTitle = if (markedSpam) "Marked spam · $display" else display
         val person = Person.Builder().setName(notificationTitle).build()
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_relay_link)
+            .setSmallIcon(R.drawable.ic_dial_space)
             .setContentTitle(notificationTitle)
             .setContentText(notificationBody)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -243,7 +243,7 @@ open class RelayLinkInCallService : InCallService() {
                     NotificationCompat.CallStyle.forIncomingCall(person, rejectIntent, answerIntent)
                 )
             } else {
-                // RelayLinkInCallService is bound by Telecom, but it is not a foreground
+                // DialSpaceInCallService is bound by Telecom, but it is not a foreground
                 // service. Android rejects CallStyle.forOngoingCall() in that situation
                 // unless the notification also uses a full-screen intent. A normal ongoing
                 // notification is sufficient here and avoids crashing as soon as the call
@@ -269,7 +269,7 @@ open class RelayLinkInCallService : InCallService() {
 
         serviceScope.launch {
             val stats = runCatching {
-                CallLogRepository(this@RelayLinkInCallService).statsFor(number, RECENT_HISTORY_DAYS)
+                CallLogRepository(this@DialSpaceInCallService).statsFor(number, RECENT_HISTORY_DAYS)
             }.getOrDefault(NumberStats(days = RECENT_HISTORY_DAYS))
 
             statsLoadsInFlight.remove(numberKey)
@@ -337,7 +337,7 @@ open class RelayLinkInCallService : InCallService() {
                 "Incoming and ongoing calls",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "RelayLink call controls"
+                description = "DialSpace call controls"
                 setSound(null, null)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
@@ -358,4 +358,4 @@ open class RelayLinkInCallService : InCallService() {
 }
 
 /** Legacy Android component name retained so existing Phone-role bindings keep working. */
-class CallerLensInCallService : RelayLinkInCallService()
+class CallerLensInCallService : DialSpaceInCallService()

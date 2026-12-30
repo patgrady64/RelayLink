@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RelayLink"
+rootProject.name = "DialSpace"
 include(":app")

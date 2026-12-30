@@ -19,14 +19,14 @@ internal object ReceptionDiagnostics {
         val p = prefs(context)
         p.edit().putInt("$key.count", p.getInt("$key.count", 0) + 1)
             .putLong("$key.time", System.currentTimeMillis()).putString("$key.detail", detail).apply()
-        if (messagingLabAvailable(context)) Log.i("RelayLinkReceive", "$key: $detail")
+        if (messagingLabAvailable(context)) Log.i("DialSpaceReceive", "$key: $detail")
     }
     @Synchronized fun snapshot(context: Context): String {
         val p = prefs(context)
         val pkg = Telephony.Sms.getDefaultSmsPackage(context)
         val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "unknown"
         return buildString {
-            appendLine("RelayLink reception diagnostics · $version")
+            appendLine("DialSpace reception diagnostics · $version")
             appendLine("Default SMS package: ${pkg ?: "unknown"}")
             appendLine("SMS role: ${holdsSmsRole(context)}")
             appendLine("SMS SIM selected: ${android.telephony.SubscriptionManager.isValidSubscriptionId(defaultMmsSubscription())}")

@@ -38,8 +38,8 @@ class JournalReminderReceiver : BroadcastReceiver() {
             val signature = dueEntries.sortedBy { it.id }.joinToString("|") { "${it.id}:${it.reminder}" }
             if (due > 0 && allowed && signature != store.reminderSignature()) {
                 val open = PendingIntent.getActivity(context, 421, Intent(context, MainActivity::class.java).putExtra(OPEN_JOURNAL, true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                val notification = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_relay_link)
-                    .setContentTitle("Callback reminder").setContentText("$due follow-up${if(due == 1) " is" else "s are"} due. Open RelayLink Journal.")
+                val notification = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_dial_space)
+                    .setContentTitle("Callback reminder").setContentText("$due follow-up${if(due == 1) " is" else "s are"} due. Open DialSpace Journal.")
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build()
                 try { manager.notify(422, notification); store.setReminderSignature(signature) } catch (_: SecurityException) { }
             } else if (due == 0) { manager.cancel(422); store.setReminderSignature("") }

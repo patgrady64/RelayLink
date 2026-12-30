@@ -18,7 +18,7 @@ debug = ET.parse(root/'app/src/debug/AndroidManifest.xml').getroot()
 main = ET.parse(root/'app/src/main/AndroidManifest.xml').getroot()
 a = '{http://schemas.android.com/apk/res/android}'
 checks = {
-    'Version 0.6.14 build 35': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 35','versionName = "0.6.14"')),
+    'Version 0.6.15 build 36': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 36','versionName = "0.6.15"')),
     'Native inbox and outbox insert explicit message box, type, date, thread': all(x in native for x in ('Telephony.Mms.Outbox.CONTENT_URI','Telephony.Mms.Inbox.CONTENT_URI','put("msg_box"','put("m_type"','put("date", date / 1000L)','put("thread_id", thread)')),
     'Native parts and address tables written': 'child(id, "addr")' in native and 'child(id, "part")' in native and 'openOutputStream(partUri)' in native and 'put("text", part.bytes.toString' in native,
     'Native message and all parts rolled back on insertion error': 'resolver.delete(row(id), null, null)' in native and 'throw e' in native,

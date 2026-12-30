@@ -63,7 +63,7 @@ private fun CallerWebSearchOptions(number: String) {
     val queries = callerSearchQueries(number, java.util.Locale.getDefault().country) ?: return
     val google = "https://www.google.com/search"
     Text("Search online", style = MaterialTheme.typography.titleMedium)
-    Text("Choose a source. Your browser opens the search using this number; results are not verified by RelayLink.", style = MaterialTheme.typography.bodySmall)
+    Text("Choose a source. Your browser opens the search using this number; results are not verified by DialSpace.", style = MaterialTheme.typography.bodySmall)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SearchSourceMenu("Web search", "Google, Bing, DuckDuckGo", listOf(

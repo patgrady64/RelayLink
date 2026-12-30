@@ -182,7 +182,7 @@ internal class SmsRepository(private val context: Context) {
     suspend fun send(address: String, body: String): Long = withContext(Dispatchers.IO) { sendNow(address, body) }
     @Suppress("DEPRECATION")
     fun sendNow(address: String, body: String): Long {
-        check(smsReady(context)) { "Set RelayLink as the SMS app and allow permissions first." }
+        check(smsReady(context)) { "Set DialSpace as the SMS app and allow permissions first." }
         val number = requireNotNull(smsDestination(address)) { "Enter one valid phone number." }
         require(body.isNotBlank()) { "Enter a message." }
         val subscription = SubscriptionManager.getDefaultSmsSubscriptionId()
@@ -264,9 +264,9 @@ internal class SmsRepository(private val context: Context) {
         }
     }
 }
-internal fun smsNotification(context: Context, threadId: Long?, mms: Boolean = false, saveFailed: Boolean = false, sender: String? = null, preview: String? = null, replyAddress: String? = sender, analysisText: String? = preview) {
+internal fun smsNotification(context: Context, threadId: Long?, mms: Boolean = false, saveFailed: Boolean = false, sender: String? = null, preview: String? = null, replyAddress: String? = sender, analysisText: String? = preview, held: ProtectionAction? = null) {
     if (!holdsSmsRole(context)) return
-    val protection = if (!saveFailed && threadId != null && threadId > 0 && !sender.isNullOrBlank() && preview != null) {
+    val protection = held ?: if (!saveFailed && threadId != null && threadId > 0 && !sender.isNullOrBlank() && preview != null) {
         val direct = !mms || (replyAddress != null && protectionKey(replyAddress) == protectionKey(sender) && protectionKey(sender) != null)
         runCatching { ProtectionStore(context).received(threadId, sender, analysisText.orEmpty(), direct) }.getOrDefault(ProtectionAction.ALLOW)
     } else ProtectionAction.ALLOW
@@ -277,6 +277,8 @@ internal fun smsNotification(context: Context, threadId: Long?, mms: Boolean = f
     if (protection == ProtectionAction.REVIEW && !notificationSettings.reviewAlerts) return
     if (protection == ProtectionAction.WARN && !notificationSettings.warnings) return
     if (Build.VERSION.SDK_INT >= 33 && !hasPermission(context, Manifest.permission.POST_NOTIFICATIONS)) return
+    if (held == null && !saveFailed && threadId != null && threadId > 0 && !sender.isNullOrBlank() && preview != null &&
+        DeferredNotifications.hold(context, threadId, mms, protection)) return
     val manager = ensureMessageChannels(context)
     val channel = when (protection) {
         ProtectionAction.REVIEW -> SPAM_REVIEW_CHANNEL
@@ -302,7 +304,7 @@ internal fun smsNotification(context: Context, threadId: Long?, mms: Boolean = f
     val showPreview = notificationShowsPreview(notificationSettings, conversation.hidePreview, saveFailed)
     val title = when {
         protection == ProtectionAction.REVIEW -> "Spam inbox"
-        !showPreview -> if (protection == ProtectionAction.WARN) "Possible spam" else "RelayLink"
+        !showPreview -> if (protection == ProtectionAction.WARN) "Possible spam" else "DialSpace"
         protection == ProtectionAction.WARN -> "Possible spam · $originalTitle"
         else -> originalTitle
     }
@@ -316,10 +318,10 @@ internal fun smsNotification(context: Context, threadId: Long?, mms: Boolean = f
         else -> "New text message"
     }
     // Android controls sensitive lock-screen visibility. The public version never contains sender/body.
-    val publicVersion = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_relay_link)
-        .setContentTitle("RelayLink").setContentText("New message")
+    val publicVersion = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_dial_space)
+        .setContentTitle("DialSpace").setContentText("New message")
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build()
-    val builder = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_relay_link)
+    val builder = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_dial_space)
         .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
         .setCategory(NotificationCompat.CATEGORY_MESSAGE).setContentIntent(open).setAutoCancel(true)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)
@@ -360,7 +362,7 @@ internal fun sendFailure(context: Context, thread: Long, kind: String, reason: S
         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     val note = NotificationCompat.Builder(context, SMS_CHANNEL)
-        .setSmallIcon(R.drawable.ic_relay_link).setContentTitle("$kind send failed")
+        .setSmallIcon(R.drawable.ic_dial_space).setContentTitle("$kind send failed")
         .setContentText(reason).setStyle(NotificationCompat.BigTextStyle().bigText(reason))
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).build()
     runCatching { ensureMessageChannels(context).notify("failed:$thread", 1, note) }

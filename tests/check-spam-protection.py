@@ -4,11 +4,11 @@ import xml.etree.ElementTree as ET
 root=Path(__file__).resolve().parents[1]
 base=root/'app/src/main/java/com/pgdevhouse/callerlens'
 def read(name): return (base/name).read_text()
-ui=read('MessagesScreen.kt'); main=read('MainActivity.kt'); center=read('ProtectionScreen.kt'); settings=read('RelayLinkSettings.kt')
+ui=read('MessagesScreen.kt'); main=read('MainActivity.kt'); center=read('ProtectionScreen.kt'); settings=read('DialSpaceSettings.kt')
 model=read('messaging/SpamProtectionModel.kt'); store=read('messaging/ProtectionStore.kt')
 repo=read('messaging/SmsRepository.kt'); receiver=read('messaging/SmsReceivers.kt')
 mms=read('messaging/IncomingMmsLab.kt'); msg=read('messaging/MessageModel.kt')
-block=read('data/BlockedNumberRepository.kt'); call=read('telecom/RelayLinkInCallService.kt')
+block=read('data/BlockedNumberRepository.kt'); call=read('telecom/DialSpaceInCallService.kt')
 checks={
  'Default warning mode, filtering opt-in': 'val enabled: Boolean = true, val quarantine: Boolean = false' in model,
  'Rule engine bounded, local and explainable': 'body.take(16000)' in model and 'reasons += reason' in model and not re.search(r'openConnection|HttpClient|WebView|OkHttp|URL\(',model+store),

@@ -45,7 +45,7 @@ import com.pgdevhouse.callerlens.ui.theme.*
 
 private enum class SettingsSection(val label: String) {
     HOME("Settings"), APPEARANCE("Appearance"), CALLING("Calling"), MESSAGING("Messaging"), NOTIFICATIONS("Notifications"),
-    PRIVACY("Privacy"), ABOUT("About RelayLink"), LOOKUP("Deep Lookup data packs"), RELEASE("What's new"), LICENSES("Open-source licenses"), POLICY("Privacy information")
+    PRIVACY("Privacy"), ABOUT("About DialSpace"), LOOKUP("Deep Lookup data packs"), RELEASE("What's new"), LICENSES("Open-source licenses"), POLICY("Privacy information")
 }
 
 private data class AppIdentity(val version: String, val build: Long)
@@ -73,7 +73,7 @@ private fun openWebsite(context: Context, url: String) {
 private fun diagnosticsText(context: Context): String {
     val identity = installedIdentity(context)
     return buildString {
-        appendLine("RelayLink ${identity.version} · build ${identity.build}")
+        appendLine("DialSpace ${identity.version} · build ${identity.build}")
         appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
         if (nativeSmsBuild(context)) appendLine(runCatching { ReceptionDiagnostics.snapshot(context) }.getOrDefault("Reception diagnostics unavailable"))
@@ -93,7 +93,7 @@ private fun SettingsTile(icon: ImageVector, title: String, subtitle: String? = n
         }, trailingContent = { Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
 }
 /** Show the actual Android role state; a button requests the role, never
- * optimistically toggles a RelayLink-only preference. */
+ * optimistically toggles a DialSpace-only preference. */
 @Composable
 private fun DefaultAppRow(
     icon: ImageVector, title: String, status: String, isDefault: Boolean,
@@ -114,7 +114,7 @@ private fun DefaultAppRow(
                 Icon(Icons.Default.CheckCircle, contentDescription = "Default app selected", tint = MaterialTheme.colorScheme.primary)
             } else if (onMakeDefault != null) {
                 TextButton(onClick = onMakeDefault,
-                    modifier = Modifier.semantics { contentDescription = "Set RelayLink as ${title.lowercase()}" }) {
+                    modifier = Modifier.semantics { contentDescription = "Set DialSpace as ${title.lowercase()}" }) {
                     Text("Set default")
                 }
             }
@@ -128,11 +128,11 @@ private fun SmsDefaultSetting(
     onMakeDefault: () -> Unit, onGrantPermissions: () -> Unit
 ) {
     val status = when {
-        isDefault && ready -> "RelayLink is the default"
+        isDefault && ready -> "DialSpace is the default"
         isDefault -> "Default · SMS permissions needed"
         !nativeAvailable -> "SMS is unavailable on this device"
         !roleAvailable -> "SMS role unavailable on this device"
-        else -> "RelayLink is not the default"
+        else -> "DialSpace is not the default"
     }
     DefaultAppRow(Icons.Default.Message, "Default SMS app", status, isDefault,
         onMakeDefault = if (nativeAvailable && roleAvailable && !isDefault) onMakeDefault else null)
@@ -164,7 +164,7 @@ private fun <T> ChoiceChips(title: String, values: List<T>, selected: T, label: 
 }
 
 @Composable
-internal fun RelayLinkSettings(
+internal fun DialSpaceSettings(
     modifier: Modifier = Modifier, appearance: AppearanceSettings, onAppearance: (AppearanceSettings) -> Unit,
     defaultDialer: Boolean, permissionsGranted: Boolean, fullScreenAllowed: Boolean,
     keepScreenOn: Boolean, onKeepScreenOn: (Boolean) -> Unit,
@@ -216,8 +216,8 @@ internal fun RelayLinkSettings(
     if (smsWarning) {
         AlertDialog(
             onDismissRequest = { smsWarning = false },
-            title = { Text("Set RelayLink as default SMS app?") },
-            text = { Text("RelayLink will receive your texts and picture messages. RCS is unsupported. Carrier compatibility varies and incoming MMS may be lost if delivery fails. Test a text and a picture in both directions before relying on it. You can switch back in Android settings.") },
+            title = { Text("Set DialSpace as default SMS app?") },
+            text = { Text("DialSpace will receive your texts and picture messages. RCS is unsupported. Carrier compatibility varies and incoming MMS may be lost if delivery fails. Test a text and a picture in both directions before relying on it. You can switch back in Android settings.") },
             confirmButton = {
                 TextButton(onClick = {
                     smsWarning = false
@@ -254,7 +254,7 @@ internal fun RelayLinkSettings(
             if (page != SettingsSection.HOME) IconButton(onClick = { back() }) { Icon(Icons.Default.ArrowBack, "Back to settings") }
             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                 Text(page.label, style = MaterialTheme.typography.headlineMedium)
-                if (page == SettingsSection.HOME) Text("Make RelayLink yours", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (page == SettingsSection.HOME) Text("Make DialSpace yours", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         key(page) {
@@ -265,7 +265,7 @@ internal fun RelayLinkSettings(
                         SettingsGroup {
                             Text("Default apps", Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
                             DefaultAppRow(Icons.Default.Phone, "Default Phone app",
-                                if (defaultDialer) "RelayLink is the default" else if (phoneRoleAvailable) "RelayLink is not the default" else "Phone role unavailable on this device",
+                                if (defaultDialer) "DialSpace is the default" else if (phoneRoleAvailable) "DialSpace is not the default" else "Phone role unavailable on this device",
                                 defaultDialer, if (phoneRoleAvailable && !defaultDialer) onDefaultPhone else null)
                             HorizontalDivider()
                             SmsDefaultSetting(nativeSmsAvailable, smsRoleAvailable, defaultSms, smsAccessReady, onDefaultSms, onSmsPermissions)
@@ -294,7 +294,7 @@ internal fun RelayLinkSettings(
                         SettingsGroup {
                             SettingsTile(Icons.Default.Lock, "Privacy", "Permissions and data information") { go(SettingsSection.PRIVACY) }
                             HorizontalDivider()
-                            SettingsTile(Icons.Default.Info, "About RelayLink", "Version ${identity.version} · build ${identity.build}") { go(SettingsSection.ABOUT) }
+                            SettingsTile(Icons.Default.Info, "About DialSpace", "Version ${identity.version} · build ${identity.build}") { go(SettingsSection.ABOUT) }
                         }
                     }
                     SettingsSection.APPEARANCE -> AppearancePanel(appearance, onAppearance)
@@ -309,7 +309,7 @@ internal fun RelayLinkSettings(
                             SettingsTile(Icons.Default.Search, "Deep Lookup data packs", "Manage offline caller lookup data") { go(SettingsSection.LOOKUP) }
                             HorizontalDivider()
                             DefaultAppRow(Icons.Default.Phone, "Default Phone app",
-                                if (defaultDialer) "RelayLink is the default" else if (phoneRoleAvailable) "RelayLink is not the default" else "Phone role unavailable on this device",
+                                if (defaultDialer) "DialSpace is the default" else if (phoneRoleAvailable) "DialSpace is not the default" else "Phone role unavailable on this device",
                                 defaultDialer, if (phoneRoleAvailable && !defaultDialer) onDefaultPhone else null)
                             HorizontalDivider()
                             SettingsTile(Icons.Default.Settings, "Manage Android defaults", null, manageDefaultApps)
@@ -363,7 +363,7 @@ internal fun RelayLinkSettings(
 
 @Composable
 private fun AppearancePanel(appearance: AppearanceSettings, onAppearance: (AppearanceSettings) -> Unit) {
-    val dark = LocalRelayLinkDark.current
+    val dark = LocalDialSpaceDark.current
     val bubble = outgoingBubbleColors()
     val compact = appearance.density == ConversationDensity.COMPACT
     Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
@@ -421,6 +421,13 @@ private fun NotificationPanel() {
     fun openChannel(id: String) {
         if (!openMessageChannelSettings(context, id)) Toast.makeText(context, "Notification settings unavailable", Toast.LENGTH_SHORT).show()
     }
+    var dndRevision by remember { mutableIntStateOf(0) }
+    SettingsGroup {
+        DeferredNotifications.options.forEach { (key, title, detail) ->
+            val checked = remember(dndRevision) { DeferredNotifications.option(context, key) }
+            SettingsSwitch(title, detail, checked) { DeferredNotifications.setOption(context, key, it); dndRevision++ }
+        }
+    }
     SettingsGroup {
         SettingsSwitch("Show message previews", "Show the sender and text in private notifications. Lock-screen visibility is managed by Android.", state.previews) {
             updateMessageNotifications(context, state.copy(previews = it))
@@ -457,7 +464,7 @@ private fun AboutPanel(identity: AppIdentity, onRelease: () -> Unit, onPrivacy: 
     if (report) BugReportDialog(onClose = { report = false })
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(R.drawable.ic_relay_link), "RelayLink logo", Modifier.size(72.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Icon(painterResource(R.drawable.ic_dial_space), "DialSpace logo", Modifier.size(72.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
             Text("Developed by PGDevHouse", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -478,7 +485,7 @@ private fun AboutPanel(identity: AppIdentity, onRelease: () -> Unit, onPrivacy: 
     SettingsGroup {
         SettingsTile(Icons.Default.BugReport, "Report a bug", "Review and open an email draft") { report = true }
         HorizontalDivider()
-        SettingsTile(Icons.Default.ContentCopy, "Copy diagnostic information", "Version, device and reception status") { copyText(context, "RelayLink diagnostics", diagnosticsText(context)) }
+        SettingsTile(Icons.Default.ContentCopy, "Copy diagnostic information", "Version, device and reception status") { copyText(context, "DialSpace diagnostics", diagnosticsText(context)) }
     }
     Text("© 2026 PGDevHouse", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
 }
@@ -509,12 +516,12 @@ private fun BugReportDialog(onClose: () -> Unit) {
                 }
                 if (includeDiagnostics) Text(diagnostics, style = MaterialTheme.typography.bodySmall)
                 Text("Review your report before sending. Don't include private messages, numbers or verification codes.", style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { copyText(context, "RelayLink bug report", reportBody()) }, modifier = Modifier.fillMaxWidth()) { Text("Copy report") }
+                OutlinedButton(onClick = { copyText(context, "DialSpace bug report", reportBody()) }, modifier = Modifier.fillMaxWidth()) { Text("Copy report") }
             }
         }, confirmButton = {
             TextButton(onClick = {
                 val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$INQUIRY_EMAIL")).apply {
-                    putExtra(Intent.EXTRA_SUBJECT, "RelayLink ${installedIdentity(context).version} bug report")
+                    putExtra(Intent.EXTRA_SUBJECT, "DialSpace ${installedIdentity(context).version} bug report")
                     putExtra(Intent.EXTRA_TEXT, reportBody())
                 }
                 if (openIntent(context, mail)) onClose()

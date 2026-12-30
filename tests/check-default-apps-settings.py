@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 base = root / 'app/src/main/java/com/pgdevhouse/callerlens'
-settings = (base / 'RelayLinkSettings.kt').read_text()
+settings = (base / 'DialSpaceSettings.kt').read_text()
 main = (base / 'MainActivity.kt').read_text()
 repo = (base / 'messaging/SmsRepository.kt').read_text()
 home = settings.split('SettingsSection.HOME -> {')[1].split('SettingsSection.APPEARANCE ->')[0]

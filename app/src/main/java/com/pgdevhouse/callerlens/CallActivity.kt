@@ -80,7 +80,7 @@ import com.pgdevhouse.callerlens.data.formatPresentedPhoneNumber
 import com.pgdevhouse.callerlens.data.isUsablePhoneNumber
 import com.pgdevhouse.callerlens.telecom.CallSession
 import com.pgdevhouse.callerlens.telecom.CallUiState
-import com.pgdevhouse.callerlens.ui.theme.RelayLinkTheme
+import com.pgdevhouse.callerlens.ui.theme.DialSpaceTheme
 
 private const val SETTINGS_PREFS = "caller_lens_settings"
 private const val KEEP_SCREEN_ON_KEY = "keep_screen_on_during_call"
@@ -110,7 +110,7 @@ class CallActivity : ComponentActivity() {
                 window.statusBarColor = if (dark) 0xFF0A1424.toInt() else 0xFFF1F5FB.toInt()
                 window.navigationBarColor = window.statusBarColor
             }
-            RelayLinkTheme(darkTheme = dark, appearance = appearance) {
+            DialSpaceTheme(darkTheme = dark, appearance = appearance) {
                 val state by CallSession.uiState.collectAsState()
                 LaunchedEffect(state.hasCall) {
                     if (!state.hasCall) finishAndRemoveTask()
@@ -313,7 +313,7 @@ class CallActivity : ComponentActivity() {
         ) {
             Column {
                 Text(
-                    text = "RelayLink",
+                    text = "DialSpace",
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
                     style = MaterialTheme.typography.labelMedium,
                     letterSpacing = 1.8.sp
@@ -494,7 +494,7 @@ class CallActivity : ComponentActivity() {
                         if (!blocked) {
                             Toast.makeText(
                                 this@CallActivity,
-                                "RelayLink could not add this number to Android's blocked list.",
+                                "DialSpace could not add this number to Android's blocked list.",
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -645,7 +645,7 @@ class CallActivity : ComponentActivity() {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "RelayLink will show call controls when the connection is ready.",
+                    text = "DialSpace will show call controls when the connection is ready.",
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.7f)

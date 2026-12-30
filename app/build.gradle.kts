@@ -12,8 +12,8 @@ android {
         applicationId = "com.pgdevhouse.callerlens"
         minSdk = 29
         targetSdk = 36
-        versionCode = 35
-        versionName = "0.6.14"
+        versionCode = 36
+        versionName = "0.6.15"
     }
 
     buildFeatures {

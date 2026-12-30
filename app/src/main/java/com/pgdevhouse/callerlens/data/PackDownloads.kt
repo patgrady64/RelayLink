@@ -28,7 +28,7 @@ private fun <T> fetch(url: String, limit: Long, checkpoint: () -> Unit, progress
     val conn=uri.openConnection() as HttpURLConnection
     try {
         conn.instanceFollowRedirects=false; conn.connectTimeout=20_000; conn.readTimeout=45_000
-        conn.setRequestProperty("User-Agent","RelayLink/0.5.1 (public dataset download)")
+        conn.setRequestProperty("User-Agent","DialSpace/0.5.1 (public dataset download)")
         conn.setRequestProperty("Accept-Encoding","identity")
         val code=conn.responseCode
         if(code in listOf(301,302,303,307,308)) {

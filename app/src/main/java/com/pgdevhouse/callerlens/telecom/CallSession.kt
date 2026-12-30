@@ -61,7 +61,7 @@ object CallSession {
     private fun conferenceOther(call: Call): Call? = call.conferenceableCalls.firstOrNull { it in calls && it.parent == null && callState(it) in listOf(Call.STATE_ACTIVE, Call.STATE_HOLDING) }
 
     private var currentCall: Call? = null
-    private var service: RelayLinkInCallService? = null
+    private var service: DialSpaceInCallService? = null
 
     private val _uiState = MutableStateFlow(CallUiState())
     val uiState: StateFlow<CallUiState> = _uiState.asStateFlow()
@@ -75,7 +75,7 @@ object CallSession {
         override fun onCallDestroyed(call: Call) { detach(call) }
     }
 
-    fun attach(service: RelayLinkInCallService, call: Call) {
+    fun attach(service: DialSpaceInCallService, call: Call) {
         this.service = service
         if (calls.add(call)) call.registerCallback(callback)
         refresh()

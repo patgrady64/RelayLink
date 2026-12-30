@@ -1,19 +1,19 @@
-# RelayLink v0.6.13 · Build 34
+# DialSpace v0.6.13 · Build 34
 
 **Your conversations, unified.**
 
-## v0.6.13 — RelayLink rebrand
+## v0.6.13 — DialSpace rebrand
 
 - New name across the launcher, app interface, notifications, settings, documentation and build project.
-- Added the tagline to About RelayLink. Calling, SMS and MMS behavior are unchanged.
+- Added the tagline to About DialSpace. Calling, SMS and MMS behavior are unchanged.
 - The original Android application ID, package, registered Telecom service name, stored data keys, notification channels and data-pack format are intentionally retained for in-place upgrades. Install using the same signing key as your previous build. Do not uninstall first.
 
 
-RelayLink handles calls, carrier SMS, photo MMS and group MMS in one Android app. The calling implementation is unchanged. Both standard and debug builds can now request the Android SMS role. The messaging test lab and secondary broadcast probe remain debug-only.
+DialSpace handles calls, carrier SMS, photo MMS and group MMS in one Android app. The calling implementation is unchanged. Both standard and debug builds can now request the Android SMS role. The messaging test lab and secondary broadcast probe remain debug-only.
 
 ## Getting started
 
-Open **Messages → Set default SMS app → Continue to Android** and select RelayLink. Allow SMS access and notifications if asked. For group messages, check **Messages → ⋮ → Group messaging setup**. Use your own cellular number. This app does not implement RCS.
+Open **Messages → Set default SMS app → Continue to Android** and select DialSpace. Allow SMS access and notifications if asked. For group messages, check **Messages → ⋮ → Group messaging setup**. Use your own cellular number. This app does not implement RCS.
 
 See [Setup, checks and troubleshooting](TESTING-v0.6.12.md) before relying on this version for important messages. Real delivery requires a phone with carrier service. Keep your previous messaging app installed.
 
@@ -42,8 +42,8 @@ Older sections describe previous versions. The earlier debug-only messaging rest
 **Build 25 · debug-only live messaging beta.** Complete project based on v0.6.3, with its SMS/MMS transport and group behavior retained. No new dependencies or permissions.
 
 ### New in Messages
-- Tap an incoming or outgoing picture, then **Save**. Android's Storage Access Framework opens the system file explorer, with the actual image MIME type and an editable suggested filename. Choose an available folder, storage provider or SD card and name the file, then confirm. Nothing is automatically added to Pictures/RelayLink. The original attachment is unchanged; cloud storage is used only if you explicitly pick a cloud document provider. The photo stays open when the picker closes. A bounded temporary copy is kept in the app's private cache while the picker is open, deleted after completion or cancellation, and stale exports are cleaned on a subsequent save attempt. If Android evicts the cache or the picker cannot write, RelayLink reports failure rather than claiming the photo was saved.
-- Pin conversations above other inbox threads, favorite them separately, archive without deleting, and mute their RelayLink message notifications. Settings are stored locally per Android conversation ID and excluded from Android cloud/device backup; they do not change carrier messages or settings in other messaging apps. Archived threads stay archived until manually restored, including after new messages arrive. They still receive messages and (unless muted) notifications. Favorites and Unread filters show nonarchived conversations; search in All also includes archive.
+- Tap an incoming or outgoing picture, then **Save**. Android's Storage Access Framework opens the system file explorer, with the actual image MIME type and an editable suggested filename. Choose an available folder, storage provider or SD card and name the file, then confirm. Nothing is automatically added to Pictures/DialSpace. The original attachment is unchanged; cloud storage is used only if you explicitly pick a cloud document provider. The photo stays open when the picker closes. A bounded temporary copy is kept in the app's private cache while the picker is open, deleted after completion or cancellation, and stale exports are cleaned on a subsequent save attempt. If Android evicts the cache or the picker cannot write, DialSpace reports failure rather than claiming the photo was saved.
+- Pin conversations above other inbox threads, favorite them separately, archive without deleting, and mute their DialSpace message notifications. Settings are stored locally per Android conversation ID and excluded from Android cloud/device backup; they do not change carrier messages or settings in other messaging apps. Archived threads stay archived until manually restored, including after new messages arrive. They still receive messages and (unless muted) notifications. Favorites and Unread filters show nonarchived conversations; search in All also includes archive.
 - Inbox tabs: All, Unread, Favorites, Archived. A tap on the photo-library search icon lists attachments; search Everything, Messages or Attachments. Query matching is case-insensitive and covers conversation names/numbers, message text/captions, attachment type labels and available part names. Some MMS part names are generated by the decoder/provider rather than the sender's original filename. Search result previews highlight matching text and open the exact message, including in archive.
 - Tap the search icon inside a conversation to find words and phrases, navigate previous/next matches, and highlight matches without disabling partial text selection.
 - Swipe right to mark an unread thread read; swipe left to archive/restore a thread. Neither gesture deletes messages. Use each row's menu to pin, favorite, mute, archive, mark read/unread, or select multiple. Bulk mark read, archive/restore and delete operate only on the selected thread IDs; deletion still requires confirmation and pending sends cannot be deleted. Select all visible applies only to the current visible thread list. On complete deletion, local preferences and drafts are removed if no new messages remain in the thread.
@@ -51,8 +51,8 @@ Older sections describe previous versions. The earlier debug-only messaging rest
 
 ### Device test checklist
 1. Build/install 0.6.4 (build 25) over 0.6.3 using the same signing key. Do not uninstall or clear app data. Verify old SMS, native/private MMS and drafts still appear; check light/dark themes.
-2. Open an existing received picture, tap Save, choose Downloads or another folder, change its filename, and confirm. Verify actual file bytes/opening in Samsung My Files. Test canceling the picker: no destination file should be created by RelayLink and the original image should remain. Test saving JPEG, PNG or GIF and saving via Shared media.
-3. Pin and favorite a test thread, archive a second test thread, and restart RelayLink. Check all four filters, pinned order, archive restoration, unread counters and swipe actions. Test muted incoming SMS/MMS: still saved and unread, no RelayLink notification; unmute and verify notifications return. Archived conversations stay archived until restored.
+2. Open an existing received picture, tap Save, choose Downloads or another folder, change its filename, and confirm. Verify actual file bytes/opening in Samsung My Files. Test canceling the picker: no destination file should be created by DialSpace and the original image should remain. Test saving JPEG, PNG or GIF and saving via Shared media.
+3. Pin and favorite a test thread, archive a second test thread, and restart DialSpace. Check all four filters, pinned order, archive restoration, unread counters and swipe actions. Test muted incoming SMS/MMS: still saved and unread, no DialSpace notification; unmute and verify notifications return. Archived conversations stay archived until restored.
 4. Search for a known contact name, number, SMS phrase, MMS caption, and "photo" or "jpeg" in Attachments. Open an older search result; ensure it jumps to the actual message. Use within-conversation search with previous/next, and verify selection/copy still works.
 5. Open conversation details and Shared media. Verify images from both directions and multiple different messages can be opened/saved/shared. Check the details switches work and persist.
 6. Use disposable conversations for bulk selection, mark read, archive, restore, cancel deletion, and confirm deletion. Verify unrelated conversations are unchanged. Test normal SMS/photo/group transport and notification reply from v0.6.3 before relying on this beta.
@@ -68,7 +68,7 @@ Older sections describe previous versions. The earlier debug-only messaging rest
 
 ### Changes
 - Supported new sent/received MMS attempts native Android MMS persistence: message, address and decoded media-part records, native conversation ID, read state, and known outgoing status. Existing native MMS history is also queried. Original PDUs remain in the private archive; successful native saves record a link to avoid showing both native and private copies. On provider rejection, the private record remains accessible in the conversation (where recipients are known) or Messaging Lab. The provider still requires device/OEM validation; persistence is not an atomic cross-store transaction. An interrupted write or provider failure may leave a pending/incomplete record. Native history query errors are surfaced in the inbox. Existing private MMS from earlier releases is not bulk migrated or deleted. Original PDUs in the Lab may remain even if a different messaging app deletes the linked provider row.
-- Create a group by entering 2–10 numbers separated by commas or selecting multiple contacts in New message. Text-only group messages use one carrier MMS, not several individual SMS. The inbox shows group names and conversation participant details; incoming group bubbles show their actual sender. For group replies, RelayLink must positively identify the receiving SIM number and all recipients. In Messages > overflow > Group messaging setup, enter your own cellular number (not your Google Voice number), or leave blank for Android's reported SIM number. Settings are per default SMS subscription, excluded from cloud/device backup. Unresolved/unsupported recipient headers remain in Messaging Lab instead of guessing a thread. The beta sends using the default SMS SIM; complex dual-SIM and email/Bcc MMS addressing are not supported.
+- Create a group by entering 2–10 numbers separated by commas or selecting multiple contacts in New message. Text-only group messages use one carrier MMS, not several individual SMS. The inbox shows group names and conversation participant details; incoming group bubbles show their actual sender. For group replies, DialSpace must positively identify the receiving SIM number and all recipients. In Messages > overflow > Group messaging setup, enter your own cellular number (not your Google Voice number), or leave blank for Android's reported SIM number. Settings are per default SMS subscription, excluded from cloud/device backup. Unresolved/unsupported recipient headers remain in Messaging Lab instead of guessing a thread. The beta sends using the default SMS SIM; complex dual-SIM and email/Bcc MMS addressing are not supported.
 - Attach up to four photos in one normal conversation using the Android document picker. The shared 280 KB PDU cap is retained, with an additional 8 KB preparation allowance for headers. Large photos are compressed locally; oversized GIFs are rejected, not silently flattened. Final encoded-size validation occurs before transport. Retry and forward preserve supported photos and require Send. Video playback and other attachment types are not expanded in this release.
 - Tap an image to open the full-screen photo viewer; swipe between images in the same message, pinch to zoom, drag while zoomed, reset, save or share. The preview is sampled to bound memory usage.
 - Notifications retain contact names, real previews, private lock-screen version and deep links. Mark read and direct Reply are available for persisted messages with verified destinations; group replies are explicitly labeled. The recipient set/thread is checked again before submission. Failed notification actions prompt opening the conversation; no automatic retries.
@@ -77,7 +77,7 @@ Older sections describe previous versions. The earlier debug-only messaging rest
 
 ### Device test checklist
 1. Keep a copy of v0.6.2 and install this debug version over it with the same signing key. Verify version 0.6.3/build 24 and **do not uninstall or clear data**. Ensure older SMS and private MMS still appear; test both themes.
-2. With RelayLink as the test default SMS app, use your Google Voice number for a two-way plain SMS and a captioned single picture. Check send/receive, notification previews and correct thread opening, then restart RelayLink. Open message details to see whether each new MMS is marked native or private; check Reception diagnostics if not saved natively. Test native interoperability with your usual SMS app on the test SIM only, then return to RelayLink if desired.
+2. With DialSpace as the test default SMS app, use your Google Voice number for a two-way plain SMS and a captioned single picture. Check send/receive, notification previews and correct thread opening, then restart DialSpace. Open message details to see whether each new MMS is marked native or private; check Reception diagnostics if not saved natively. Test native interoperability with your usual SMS app on the test SIM only, then return to DialSpace if desired.
 3. Send two small photos plus a caption. Verify both arrive, then receive multiple photos if supported. Tap the photos, swipe, pinch, save and share. Verify removal of one photo and oversized attachment rejection; test forwarding without sending until explicitly tapped.
 4. In Group messaging setup, verify your cellular number. Use a second consenting test recipient alongside your Google Voice number for a group text and photograph. Confirm a single group thread, both recipients, sender labels and reply-all behavior. If the SIM number is not available or a carrier sends ambiguous headers, inspect the Lab rather than repeatedly resending. Never assume a group was routed without checking its participants.
 5. Test Mark read and Reply from a notification for a test SMS and a verified group. Check sent messages appear in the intended thread, and lock-screen sensitive-content settings still redact previews when configured. Check that SMS delivery status is not shown until a carrier receipt is obtained.
@@ -95,7 +95,7 @@ Older sections describe previous versions. The earlier debug-only messaging rest
 - Refined inbox typography, spacing, unread emphasis, contact initials, timestamps, search clear button and empty states. Compose remains a prominent top action. Messaging Lab, Reception diagnostics, Refresh inbox and Change default SMS app are grouped under the inbox overflow. Conversation bubbles have directional corners, quieter timestamps/status and a rounded composer. The existing app-wide light/dark theme remains the basis for this pass; Contacts, Keypad and Settings were not independently redesigned.
 - Long-press words to select partial text as before. Tap the three-dot button next to a message to copy all text, forward, select multiple, inspect details, retry a failed send or delete. Multi-select deletion and conversation deletion require explicit confirmation. Pending sends cannot be deleted. Deletion targets only the captured SMS rows or private MMS records; new messages arriving after confirmation are not included. Bulk deletion can partially succeed if a provider operation fails; refresh to inspect remaining items. Incoming MMS deletion markers prevent duplicate WAP pushes from resurrecting removed captures. Native Android MMS records, unsupported/group captures and recipient copies are not deleted.
 - Forwarding and retry load an editable composer; a deliberate Send tap is required. Failed originals remain in history. Forward/retry supports SMS and one supported photo with optional caption within the existing 280 KB PDU budget; larger or unsupported media is rejected rather than silently stripped. Save and reattach oversized pictures for compression.
-- Tap a picture to open its preview; Save writes a copy to Pictures/RelayLink using MediaStore; Share uses the Android share sheet with a temporary read-only content URI. Originals are unchanged.
+- Tap a picture to open its preview; Save writes a copy to Pictures/DialSpace using MediaStore; Share uses the Android share sheet with a temporary read-only content URI. Originals are unchanged.
 - Draft text persists per existing conversation, including after app restart, and is excluded from Android backup. Attachment drafts and new-recipient compositions are not persisted in this update. Mark read/unread and conversation deletion live in the inbox row menu; opening a thread marks it read. Message details shows recorded time, type, direction and known send status, not a carrier delivery receipt.
 - Native MMS history/migration, group messaging, RCS, advanced attachment support, and release-role enablement are still unfinished. Keep your regular SMS app default outside controlled testing. Do not clear app data, which would remove private MMS records.
 
@@ -104,7 +104,7 @@ Older sections describe previous versions. The earlier debug-only messaging rest
 2. Send SMS and photo MMS to/from your Google Voice test number; verify notifications still show saved contact names and open the correct thread.
 3. Long-press part of a message and copy; use the three-dot menu for Copy entire message. Forward text and a small picture to your test number; confirm that neither sends until you tap Send.
 4. Type an unfinished message in an existing conversation, go back, reopen and restart the app to verify the draft. Send and check that it clears. Test Mark unread/read on the inbox row menu.
-5. Tap a received photo, Save, and check Pictures/RelayLink. Share it using a suitable app. Test message details and failed-send retry if a controlled failure occurs.
+5. Tap a received photo, Save, and check Pictures/DialSpace. Share it using a suitable app. Test message details and failed-send retry if a controlled failure occurs.
 6. Use disposable test messages only: delete one message, select several and cancel, then confirm, then delete a test conversation. Verify other conversations remain intact. Do not delete important history; this is permanent. Restore your regular messaging app when finished.
 
 Validation: 145 source checks across ten scripts, including 19 new management checks, and 33 standalone message-model checks passed (178 total). The Android SDK is not available here, so full Android compilation, native provider deletion and visual/device tests were not performed. MMS codec tests were not rerun for this release.
@@ -127,7 +127,7 @@ Validation: 126 source checks and 30 standalone message-model checks passed (156
 
 ## v0.6.0 — Selectable message text and notification previews (2026-12-17 16:48 EST)
 
-**Build 21 · debug-only live messaging beta.** On v0.5.9, the user verified two-way SMS and picture MMS with text, persistence after closing/reopening RelayLink, background notifications, and correct conversation opening. This update focuses on the requested text selection and notification content improvements; existing transport, attachments and private storage remain unchanged.
+**Build 21 · debug-only live messaging beta.** On v0.5.9, the user verified two-way SMS and picture MMS with text, persistence after closing/reopening DialSpace, background notifications, and correct conversation opening. This update focuses on the requested text selection and notification content improvements; existing transport, attachments and private storage remain unchanged.
 
 - Long-press a word inside any ordinary SMS bubble or MMS text/caption part, drag Android/Compose selection handles, then tap Copy. This copies only the selected portion. A small Copy all message text icon copies the entire SMS body or the individual MMS text part to Android's clipboard. Images remain separately tappable for enlargement. No new permissions or dependencies.
 - Saved incoming SMS notifications now show the sender address and actual message, with expandable BigText styling. Successfully downloaded supported one-to-one MMS notifications show the sender address, attachment type and actual caption; image-only MMS shows Photo attachment. Tap to open the matching thread. Notifications use the existing channel and respect Android's settings. A private notification and redacted public version keep the sender/body hidden on a lock screen configured to hide sensitive content. Long previews are limited to 4,000 UTF-16 units without splitting surrogate pairs; the original message is unchanged. The diagnostic report still contains only metadata, not message contents.
@@ -135,7 +135,7 @@ Validation: 126 source checks and 30 standalone message-model checks passed (156
 
 ### Device test
 1. Install the debug update with the same signing key; do not clear app data. Confirm v0.6.0 / build 21. In a conversation, long-press a word in an SMS, drag handles to select part of the text, tap Copy, and paste into the composer without sending. Test the Copy all icon, then repeat for an MMS caption.
-2. Close RelayLink (do not force-stop it). From your own Google Voice number, send a multiline SMS and a photo with caption. Expand the notifications and verify the actual text/caption and sender number are shown, then tap to check the corresponding conversation. Test a photo without caption. Test the phone's sensitive lock-screen notification setting if desired. Existing Android notification settings control whether banners appear and whether sensitive content is visible.
+2. Close DialSpace (do not force-stop it). From your own Google Voice number, send a multiline SMS and a photo with caption. Expand the notifications and verify the actual text/caption and sender number are shown, then tap to check the corresponding conversation. Test a photo without caption. Test the phone's sensitive lock-screen notification setting if desired. Existing Android notification settings control whether banners appear and whether sensitive content is visible.
 3. Verify previous SMS and pictures remain, and restore your normal SMS app after controlled testing.
 
 Validation: 111 source checks across eight scripts, 23 message logic checks, 23 incoming/conversation MMS codec checks and 21 outgoing MMS codec checks (178 total). These do not replace Android SDK compilation, touch/clipboard UI testing or real-carrier notification testing. No full Android build was performed here.
@@ -153,7 +153,7 @@ Validation: 111 source checks across eight scripts, 23 message logic checks, 23 
 ### Google Voice test sequence
 1. Install the new debug build over the previous build with the same signing key (do not clear app data). Prefer a dedicated test SIM/device and keep your usual SMS app installed. Verify version 0.5.9 / build 20. Enable the test SMS role and permissions, and mobile data for carrier MMS.
 2. Open the existing conversation with your Google Voice number (or compose a new one). Tap + next to the text box, select a small JPEG, verify the thumbnail, and send. Check voice.google.com on your computer for actual receipt. Also try a larger camera image and a photo with a caption.
-3. Reply from Google Voice with a separate picture and text. Check the normal conversation and the Lab if the picture is missing. Verify the picture can be opened and persists after reopening RelayLink. Report outgoing status (Sending/Sent/Failed), actual Google Voice receipt, incoming bubble appearance, and reception diagnostics if needed; do not share private message contents or numbers.
+3. Reply from Google Voice with a separate picture and text. Check the normal conversation and the Lab if the picture is missing. Verify the picture can be opened and persists after reopening DialSpace. Report outgoing status (Sending/Sent/Failed), actual Google Voice receipt, incoming bubble appearance, and reception diagnostics if needed; do not share private message contents or numbers.
 4. Restore the normal SMS app after testing. Private MMS captures will not transfer to it. Do not use this build as the sole receiver of important personal messages.
 
 Validation: 94 source checks across seven scripts, 23 incoming/conversation codec checks, 15 message model checks, 21 outgoing codec checks (153 total). These are source and standalone Kotlin checks, not Android compilation, physical-device UI tests or carrier interoperability tests. Full Android SDK compilation is unavailable in the packaging environment. Source checks: `python3 tests/check-conversation-mms.py`, existing `tests/check-*.py`; standalone checks: `bash tests/run-mms-incoming.sh`, `bash tests/run-message-model.sh`, `bash tests/run-mms-codec.sh`.
@@ -162,7 +162,7 @@ Validation: 94 source checks across seven scripts, 23 incoming/conversation code
 
 ## v0.5.8 — Reception diagnostics (2026-12-17)
 
-**Build 19; debug-only live messaging remains experimental.** User confirmed RelayLink → Google Voice SMS works, but Google Voice → RelayLink text and picture were not received. Root cause not yet established. This build adds local metadata-only diagnostics and a simpler SMS insert: Android's SMS provider assigns the thread during inbox insertion, with an optional thread lookup only after successful save. Provider notification and manual refresh help distinguish a UI refresh problem from a receive problem. An independent protected SMS_RECEIVED probe records the secondary broadcast but never inserts messages or sends notifications. MMS diagnostics record WAP push, notice decoding, subscription and download stages; captured MMS is still not integrated into normal conversations. No RCS support. No automatic retransmission or fallback writes. No additional permissions or dependencies.
+**Build 19; debug-only live messaging remains experimental.** User confirmed DialSpace → Google Voice SMS works, but Google Voice → DialSpace text and picture were not received. Root cause not yet established. This build adds local metadata-only diagnostics and a simpler SMS insert: Android's SMS provider assigns the thread during inbox insertion, with an optional thread lookup only after successful save. Provider notification and manual refresh help distinguish a UI refresh problem from a receive problem. An independent protected SMS_RECEIVED probe records the secondary broadcast but never inserts messages or sends notifications. MMS diagnostics record WAP push, notice decoding, subscription and download stages; captured MMS is still not integrated into normal conversations. No RCS support. No automatic retransmission or fallback writes. No additional permissions or dependencies.
 
 Test with a spare phone/SIM where possible. First restore your normal SMS app and confirm a new plain SMS and small JPEG sent from your Google Voice number to your cellular number arrive there. Then install this debug build over the same signing key, open Messages, enable the test SMS role, grant permissions, open **Reception diagnostics**, reset counters, and send a new plain text and separate small JPEG from Google Voice. Check the report and tap **Copy diagnostics** to share it. Do not include your phone number or message text. `SMS_DELIVER` is Android's default-app delivery, `SMS_RECEIVED` a secondary broadcast, and `SMS save` records the provider result. A missing broadcast alone does not establish a carrier fault; check default role, permission and baseline first. `MMS push` and `MMS stage` distinguish a missing WAP push from a capture/download error. Check incoming captures in Messaging Lab. Restore the normal default SMS app after testing. Do not rely on this build for personal or urgent messages; MMS can still be lost. The update cannot recover previously missed messages. No full Android compile or real-device tests were performed here.
 
@@ -174,20 +174,20 @@ Source checks: `python tests/check-reception-diagnostics.py` (12), `python tests
 
 **Development preview, build 17.** This is an incremental MMS milestone, not a complete default-messaging replacement.
 
-- Open **Messages → Messaging Lab · test without sending** in a debug build. The lab works without setting RelayLink as default, a SIM, or SMS permissions. Type any fictional test number, write a message, optionally attach a small photo/video, and tap **Simulate send — no carrier**. Tap **Simulate incoming reply**; enable **Simulate a failed send** to test draft preservation. Add comma-separated test numbers to exercise group MMS encoding. Lab data stays in memory and is discarded on exit; it does not write Android's messaging provider or contact real recipients.
+- Open **Messages → Messaging Lab · test without sending** in a debug build. The lab works without setting DialSpace as default, a SIM, or SMS permissions. Type any fictional test number, write a message, optionally attach a small photo/video, and tap **Simulate send — no carrier**. Tap **Simulate incoming reply**; enable **Simulate a failed send** to test draft preservation. Add comma-separated test numbers to exercise group MMS encoding. Lab data stays in memory and is discarded on exit; it does not write Android's messaging provider or contact real recipients.
 - A bounded MMS 1.2 send-request encoder produces multipart WAP PDUs (UTF-8 text, JPEG/PNG/GIF, MP4/3GP attachments, up to ten recipients). UI supports one attachment per test. Total encoded PDU limit 280,000 bytes; no automatic compression or video playback. Carrier-specific limits may be lower. The new lab tests encoding, not carrier delivery.
-- A separate **Send real carrier MMS (test only)** action requires explicit confirmation, a debug build, the SMS role and permissions, a default SMS subscription and a full-length destination. Use a test phone/SIM and only a number you own. Uses Android SmsManager.sendMultimediaMessage, a private scoped FileProvider and a private result receiver. Carrier submission/success/failure shown separately; success is not a delivery receipt. No native MMS sent history row is inserted by RelayLink. No automatic retries. Incomplete callbacks may leave the last status pending; do not assume failure or resend automatically.
+- A separate **Send real carrier MMS (test only)** action requires explicit confirmation, a debug build, the SMS role and permissions, a default SMS subscription and a full-length destination. Use a test phone/SIM and only a number you own. Uses Android SmsManager.sendMultimediaMessage, a private scoped FileProvider and a private result receiver. Carrier submission/success/failure shown separately; success is not a delivery receipt. No native MMS sent history row is inserted by DialSpace. No automatic retries. Incomplete callbacks may leave the last status pending; do not assume failure or resend automatically.
 - Incoming MMS download, parsing, provider persistence, group conversations, main composer attachment integration, compression, retry/receipt handling and RCS remain unfinished. The prior incoming MMS warning is unchanged. **Do not use as your everyday default SMS app:** incoming MMS may be lost. Keep your existing messaging app as default on your main phone.
-- Emulator test: on a telephony-enabled Android emulator, set RelayLink as the test SMS app, grant permissions, and use `adb -s emulator-5554 emu sms send 5550100 "RelayLink test"` (replace emulator ID with `adb devices` output). This injects a simulated incoming SMS only, not real MMS or carrier delivery. You can also use the emulator's Phone extended controls where available. Actual carrier tests require a test SIM/phone; sending to your own number may work depending on your carrier but is not guaranteed. Test first with your existing messaging app; never use random or emergency numbers.
+- Emulator test: on a telephony-enabled Android emulator, set DialSpace as the test SMS app, grant permissions, and use `adb -s emulator-5554 emu sms send 5550100 "DialSpace test"` (replace emulator ID with `adb devices` output). This injects a simulated incoming SMS only, not real MMS or carrier delivery. You can also use the emulator's Phone extended controls where available. Actual carrier tests require a test SIM/phone; sending to your own number may work depending on your carrier but is not guaranteed. Test first with your existing messaging app; never use random or emergency numbers.
 - Source validation: `python tests/check-mms-lab.py` (14 passed), `python tests/check-messaging.py` (16 passed), `python tests/check-contact-details.py` (12 passed), `python tests/check-keypad-mode.py` (11 passed). `bash tests/run-mms-codec.sh` and `bash tests/run-message-model.sh` attempted but compiler timed out. Run locally with Kotlin/JDK installed. Android compilation, UI, MMS interoperability and device tests still required.
 
 ---
 
-# RelayLink
+# DialSpace
 
 ## v0.5.5 — Messages / SMS development preview (December 17, 2026)
 
-- Messages joins Recents, Contacts, Keypad and Settings in the bottom navigation. Voicemail is now under Settings; holding 1 on an empty keypad still accesses voicemail. Contact details → Text and Keypad → Text this number open RelayLink's composer.
+- Messages joins Recents, Contacts, Keypad and Settings in the bottom navigation. Voicemail is now under Settings; holding 1 on an empty keypad still accesses voicemail. Contact details → Text and Keypad → Text this number open DialSpace's composer.
 - **Safe mode (default, including release builds):** compose a message, then continue in the current default messaging app; or open that app directly. No SMS permission is needed, no default-app change is required, and no SMS history is read in this mode. The user sends from their existing messaging app.
 - **Native SMS development preview (debug builds only):** Messages → Enable test SMS inbox → read and accept the warning → Android's default SMS role chooser → grant SMS permissions if requested. Phone/dialer and SMS roles are independent. The preview reads existing ordinary SMS from the system provider, groups conversations, searches message text/contact names/numbers, shows unread counts and incoming/outgoing bubbles, composes ordinary one-to-one SMS, writes the outbox, tracks multipart sent/failure callbacks, saves received SMS, and shows privacy-preserving notifications. Sent means accepted by the SMS transport, not confirmed delivery to the recipient. Uses the default SMS SIM; set one in Android first.
 - **Important:** Do not set this debug build as the default SMS app on a daily-use phone. Incoming MMS may be lost in the preview. MMS notification detection is only a warning, not media reception or recovery. Picture/video attachments, group messaging, RCS, delivery receipts and dual-SIM selection are not implemented. Switching away may require the sender to resend an unsupported MMS. Keep the regular messaging app as default until native MMS handling and carrier/device testing are complete. Release builds do not declare the restricted SMS permissions or SMS-role components.
@@ -197,8 +197,8 @@ Source checks: `python tests/check-reception-diagnostics.py` (12), `python tests
 
 ## v0.5.4 — Contact details (December 17, 2026)
 
-- Add and edit optional email addresses, multiline postal addresses and personal notes directly in RelayLink. Multiple entries and Home/Work/Other labels for emails and addresses are supported. Contacts do not require a phone number.
-- Contact details display saved emails, addresses and notes; email actions open the installed mail app. Saved details use Android contacts, not the independent per-number RelayLink journal. Account synchronization depends on Android/account settings.
+- Add and edit optional email addresses, multiline postal addresses and personal notes directly in DialSpace. Multiple entries and Home/Work/Other labels for emails and addresses are supported. Contacts do not require a phone number.
+- Contact details display saved emails, addresses and notes; email actions open the installed mail app. Saved details use Android contacts, not the independent per-number DialSpace journal. Account synchronization depends on Android/account settings.
 - Edits are scoped to the selected raw contact; unchanged rows and unrelated data are preserved. No new permissions or dependencies.
 - Device test: create a contact with only a name and email, add two postal addresses and multiline notes, reopen and edit/remove individual fields, check native Contacts, and test a linked-account contact. Verify existing phone numbers and custom labels remain intact.
 
@@ -243,7 +243,7 @@ Source checks: `python tests/check-reception-diagnostics.py` (12), `python tests
 
 **Know who’s calling — and how often.**
 
-RelayLink is an Android default-phone-app MVP that puts objective call history directly on the incoming-call screen. Instead of automatically deciding that a caller is spam, RelayLink shows how often the number has called, when it last called, and how those previous calls ended so the user can decide what to do.
+DialSpace is an Android default-phone-app MVP that puts objective call history directly on the incoming-call screen. Instead of automatically deciding that a caller is spam, DialSpace shows how often the number has called, when it last called, and how those previous calls ended so the user can decide what to do.
 
 ## Professional Edition — December 15, 2026 (v0.3.0)
 
@@ -268,7 +268,7 @@ RelayLink is an Android default-phone-app MVP that puts objective call history d
 
 ## Launcher icon refresh — December 15, 2026 (v0.2.1)
 
-- Replaced the old simple launcher vector with a new phone-focused RelayLink icon.
+- Replaced the old simple launcher vector with a new phone-focused DialSpace icon.
 - New icon uses a cool blue/indigo palette instead of a stock green-phone look.
 - Added proper Android launcher resources: adaptive `ic_launcher`, `ic_launcher_round`, a transparent foreground asset, and density-specific fallback icons.
 - Manifest now points to the new launcher icons.
@@ -277,7 +277,7 @@ RelayLink is an Android default-phone-app MVP that puts objective call history d
 ## Recent caller lookup — December 15, 2026 (v0.4.1)
 
 - Recents → All calls shows **Look up caller** directly on unidentified numbers with allowed presentation and valid directory-number formatting. Cached call-log names, remembered names and available live contact matches suppress the action. Withheld and short numbers are excluded.
-- Tap the action to open a lookup dialog, choose **Search the web**, review public business listings in your browser, return to RelayLink and optionally save a name. No automatic result retrieval, scraping or paid service. Only the selected number is sent to the search engine when the user taps Search the web.
+- Tap the action to open a lookup dialog, choose **Search the web**, review public business listings in your browser, return to DialSpace and optionally save a name. No automatic result retrieval, scraping or paid service. Only the selected number is sent to the search engine when the user taps Search the web.
 - Saving a name preserves existing caller notes and labels, refreshes Recents and makes it available to future incoming calls. The lookup button disappears for that name; clear it from Caller profile to forget it. Existing contact data and journal entries are not modified.
 - Device test: try an unidentified missed call, an identified contact, an unknown number saved under multiple call-log rows, a withheld number, and a short code. Return from the browser, save a public business name, verify all matching unnamed rows refresh, and clear the saved name again. Test cancel, rotation, and no available browser. Retains the v0.4.0 TelecomManager import fix.
 
@@ -292,7 +292,7 @@ RelayLink is an Android default-phone-app MVP that puts objective call history d
 ## MVP features
 
 - Requests Android's **default Phone/Dialer role** using `RoleManager.ROLE_DIALER`.
-- Implements an `InCallService` and replaces the normal incoming/ongoing call UI while RelayLink is the default phone app.
+- Implements an `InCallService` and replaces the normal incoming/ongoing call UI while DialSpace is the default phone app.
 - Shows the best caller name Android provides, followed by the phone number.
 - Reads the local call log and shows a 7-day frequency summary during an incoming call.
 - Shows previous **missed**, **rejected**, and **answered** counts.
@@ -347,15 +347,15 @@ Kotlin source syntax and standalone T9 logic can be tested without Android. Andr
 1. Open the project in Android Studio.
 2. Let Gradle sync and install any requested Android SDK components.
 3. Build and install the `app` module on a real Android phone.
-4. Open RelayLink.
+4. Open DialSpace.
 5. Tap **Set as default phone app**.
-6. Android will show a system dialog listing eligible phone apps. Choose **RelayLink** and confirm.
-7. Back in RelayLink, tap **Grant permissions** and allow call history, contacts, phone calls, and notifications when Android asks.
+6. Android will show a system dialog listing eligible phone apps. Choose **DialSpace** and confirm.
+7. Back in DialSpace, tap **Grant permissions** and allow call history, contacts, phone calls, and notifications when Android asks.
 8. Place a test call to the device from another phone.
 
-## Making RelayLink the default calls app
+## Making DialSpace the default calls app
 
-RelayLink does not silently make itself the default. Android requires the user to approve that role.
+DialSpace does not silently make itself the default. Android requires the user to approve that role.
 
 The app requests it with:
 
@@ -365,13 +365,13 @@ val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER)
 roleLauncher.launch(intent)
 ```
 
-When the system dialog appears, select **RelayLink**. On most Android versions you can also change this later through:
+When the system dialog appears, select **DialSpace**. On most Android versions you can also change this later through:
 
-**Settings → Apps → Default apps → Phone app → RelayLink**
+**Settings → Apps → Default apps → Phone app → DialSpace**
 
 The exact wording can vary by phone manufacturer.
 
-RelayLink must remain eligible for the dialer role. Android requires a default phone app to handle `ACTION_DIAL` and provide both incoming and ongoing call UI through `InCallService`. This MVP includes those pieces.
+DialSpace must remain eligible for the dialer role. Android requires a default phone app to handle `ACTION_DIAL` and provide both incoming and ongoing call UI through `InCallService`. This MVP includes those pieces.
 
 ## Incoming-call experience
 
@@ -392,7 +392,7 @@ Last call: Today at 8:42 AM
 [ BLOCK ]   [ VOICEMAIL ]   [ REJECT ]
 ```
 
-The frequency summary is computed locally from `CallLog.Calls`. RelayLink does not upload the user's call history.
+The frequency summary is computed locally from `CallLog.Calls`. DialSpace does not upload the user's call history.
 
 ## What the buttons do
 
@@ -402,9 +402,9 @@ Uses `Call.answer(...)` through the current `InCallService` call.
 
 ### Block Number
 
-Adds the number to Android's `BlockedNumberContract` provider and rejects the current call. Android restricts that provider; the default phone app is one of the app types allowed to read/write it. RelayLink first checks `BlockedNumberContract.canCurrentUserBlockNumbers()`.
+Adds the number to Android's `BlockedNumberContract` provider and rejects the current call. Android restricts that provider; the default phone app is one of the app types allowed to read/write it. DialSpace first checks `BlockedNumberContract.canCurrentUserBlockNumbers()`.
 
-This is still **manual blocking**: RelayLink never blocks a caller merely because it has called frequently. The user must press **Block Number**.
+This is still **manual blocking**: DialSpace never blocks a caller merely because it has called frequently. The user must press **Block Number**.
 
 ### Send to Voicemail
 
@@ -420,18 +420,18 @@ Because both **Send to Voicemail** and **Reject** ultimately involve declining a
 
 ## Incoming-call notification and lock screen
 
-Android expects a default phone app to post an incoming-call notification and use a full-screen intent for the lock-screen call UI. RelayLink declares `USE_FULL_SCREEN_INTENT` and posts a high-importance call notification.
+Android expects a default phone app to post an incoming-call notification and use a full-screen intent for the lock-screen call UI. DialSpace declares `USE_FULL_SCREEN_INTENT` and posts a high-importance call notification.
 
-On Android 14+, the user/system can restrict full-screen-intent access. If a device does not open the full incoming screen over the lock screen, check the phone's **Special app access / Full-screen notifications** setting for RelayLink. The exact settings path varies by manufacturer.
+On Android 14+, the user/system can restrict full-screen-intent access. If a device does not open the full incoming screen over the lock screen, check the phone's **Special app access / Full-screen notifications** setting for DialSpace. The exact settings path varies by manufacturer.
 
 ## Permissions
 
-RelayLink currently asks for:
+DialSpace currently asks for:
 
 - `READ_CALL_LOG` — call frequency and previous outcomes.
 - `READ_CONTACTS` — display names, address book and T9 suggestions.
 - `WRITE_CONTACTS` — requested on demand for built-in editing, creating contacts and favorites.
-- `CALL_PHONE` — placing outgoing calls from RelayLink.
+- `CALL_PHONE` — placing outgoing calls from DialSpace.
 - `POST_NOTIFICATIONS` — incoming/ongoing call notification on Android 13+.
 - `USE_FULL_SCREEN_INTENT` — incoming-call full-screen UI when appropriate.
 
@@ -445,7 +445,7 @@ Android always retains special handling for emergency calls. A third-party defau
 
 ### Caller names
 
-RelayLink prefers Android's contact-derived display name when available, then the caller display name supplied by the connection/network, then `Unknown Caller`. A network-supplied name is carrier/device dependent and is not guaranteed for every number.
+DialSpace prefers Android's contact-derived display name when available, then the caller display name supplied by the connection/network, then `Unknown Caller`. A network-supplied name is carrier/device dependent and is not guaranteed for every number.
 
 ### Call-log timing
 
@@ -462,7 +462,7 @@ MainActivity
 ├── Keypad
 └── Settings
 
-RelayLinkInCallService
+DialSpaceInCallService
 ├── Receives calls from Android Telecom
 ├── Maintains the current Call through CallSession
 ├── Posts the incoming/ongoing call notification
@@ -502,7 +502,7 @@ This is deliberately an MVP. Before a Play Store release, the next priorities sh
 
 ## Privacy direction
 
-RelayLink is designed so its core feature can work entirely on-device. The MVP does not include analytics, advertising SDKs, caller databases, or call-history uploads.
+DialSpace is designed so its core feature can work entirely on-device. The MVP does not include analytics, advertising SDKs, caller databases, or call-history uploads.
 
 ## Package
 
@@ -529,7 +529,7 @@ If Android Studio says an SDK platform is missing:
 5. Return to the project and choose **File > Sync Project with Gradle Files**.
 6. Then use **Build > Clean Project** and **Build > Make Project**.
 
-The API 37 compile SDK is needed because the current AndroidX Core 1.19 and Lifecycle 2.11 artifacts declare API 37 as their minimum compile SDK. `targetSdk` remains 36, so merely compiling against 37.1 does not opt RelayLink into Android 17 runtime behavior.
+The API 37 compile SDK is needed because the current AndroidX Core 1.19 and Lifecycle 2.11 artifacts declare API 37 as their minimum compile SDK. `targetSdk` remains 36, so merely compiling against 37.1 does not opt DialSpace into Android 17 runtime behavior.
 
 ## Deep Lookup — December 15, 2026 (v0.5.0)
 
@@ -570,7 +570,7 @@ pip install osmium
 python tools/build_deep_lookup.py osm /path/to/maryland-latest.osm.pbf --region US --coverage 'Maryland; specify extract date' --out maryland.clpack
 ```
 
-Transfer the resulting `.clpack` files to your phone. In RelayLink, go to **Settings → Deep Lookup data packs → Import or update data pack**, select each file separately. The SQLite index is the persistent local lookup cache; no repeated online searches are made. For updated data, rerun the builder and import its new output. OSM attribution: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. OSM-derived data packs remain subject to the Open Database License (ODbL) and must be offered under that license if redistributed. Keep them separate from other databases. Do not redistribute public data packs without the applicable notices and checking source terms. No third-party dataset or paid API is bundled.
+Transfer the resulting `.clpack` files to your phone. In DialSpace, go to **Settings → Deep Lookup data packs → Import or update data pack**, select each file separately. The SQLite index is the persistent local lookup cache; no repeated online searches are made. For updated data, rerun the builder and import its new output. OSM attribution: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. OSM-derived data packs remain subject to the Open Database License (ODbL) and must be offered under that license if redistributed. Keep them separate from other databases. Do not redistribute public data packs without the applicable notices and checking source terms. No third-party dataset or paid API is bundled.
 
 The size limit controls the uncompressed import file size (10/25/50/100 MiB), not the final SQLite database size; indexes, temporary files, and transaction journals need extra space. The refresh interval controls a **manual refresh-due indicator**, not a scheduled download. Remove/reimport a pack to update it; no automatic/background downloads or hosted distribution have been added in this release. The builder produces one snapshot per source; importing a different region replaces the previous OSM snapshot. These are intentional initial-release limitations. Direct in-app CSV imports have additional row and file-count bounds. Use small extracts initially.
 
@@ -593,9 +593,9 @@ From any Deep Lookup dialog, tap **Download FTC/FCC/OpenStreetMap pack** (or Upd
 Debug-only controlled carrier tests. Native SMS still uses the Android SMS provider. Messaging Lab now includes an explicitly confirmed **Send real carrier SMS (test only)** action, and the existing MMS send experiment. Ordinary simulation remains separate and never sends anything. New incoming MMS experiment parses a common WAP notification, asks Android's SmsManager to download the carrier PDU for the indicated subscription, and retains bounded successful downloads in private no-backup app storage. The Lab displays the result and previews common multipart text/image data; unsupported encodings retain the raw capture. This is a partial MMS implementation, not production-ready: no full MMS protocol acknowledgement/retry, native provider integration, sender/group reconstruction, charset handling, MMS delivery receipts, video playback, automatic compression or RCS. Unrecognized notifications may fail and messages may be missing from ordinary history. Captures remain in app-private storage (clearing app data/uninstalling removes them, along with other app data; do not do that just to clear captures). Up to 20 latest downloaded captures are listed. No external Google Voice integration or account credentials required.
 
 ### Controlled Google Voice test
-1. Install the debug build over your existing RelayLink with the same signing key. Keep your existing normal SMS app installed. Prefer a dedicated test SIM/device; do not rely on this build for important messages. On a daily phone, use the lab's simulation until a dedicated test device is available.
+1. Install the debug build over your existing DialSpace with the same signing key. Keep your existing normal SMS app installed. Prefer a dedicated test SIM/device; do not rely on this build for important messages. On a daily phone, use the lab's simulation until a dedicated test device is available.
 2. Check the number at voice.google.com on your computer. The phone sends through its cellular SIM, not through your Google Voice account. Carrier fees may apply. Ensure the SMS default SIM is valid, and enable mobile data for MMS.
-3. In RelayLink Messages, enable the test SMS inbox, accept the Android role prompt and grant SMS permissions. Allow notifications if requested. Existing SMS history should load. Confirm version 0.5.7 / build 18.
+3. In DialSpace Messages, enable the test SMS inbox, accept the Android role prompt and grant SMS permissions. Allow notifications if requested. Existing SMS history should load. Confirm version 0.5.7 / build 18.
 4. Open Messaging Lab, replace 5550100 with your own Google Voice number, enter a short message, choose **Send real carrier SMS (test only)** and confirm. Check Google Voice on your computer; reply to the cellular number. Close Lab, open the conversation, and verify sent status, reply, and unread indicator. Repeat with the app in the background and a long message.
 5. For outgoing MMS choose a small JPEG/PNG under the 280 KB test limit including text and headers. Send real carrier MMS, confirm, and check actual receipt in Google Voice; a success callback alone is not proof of delivery.
 6. For incoming MMS send a small JPEG from Google Voice to the cellular number. Look for the MMS test notification; reopen Messaging Lab, check Incoming MMS captures, and open the newest capture. Report exact status, whether image/text preview appears, and any error. Google Voice may not support all MMS media formats or group scenarios.
@@ -620,7 +620,7 @@ Corrected the openConversation signature to support optional message and search 
 
 ## v0.6.6 — Personalization & App Identity (December 18, 2026 · build 27)
 
-- New grouped Settings screen: Appearance, Calling, Messaging, Notifications, Protection Center, Privacy and About RelayLink. Existing phone setup, contact permissions, keypad search, keep screen on, voicemail, deep lookup and messaging preview remain reachable.
+- New grouped Settings screen: Appearance, Calling, Messaging, Notifications, Protection Center, Privacy and About DialSpace. Existing phone setup, contact permissions, keypad search, keep screen on, voicemail, deep lookup and messaging preview remain reachable.
 - Appearance: dark/light/system modes preserve the previous dark_mode choice on upgrade. Blue remains the default; additional Teal, Violet, Amber and Rose accents use paired contrasting colors. The home and call activity share these theme choices. Five outgoing-message bubble choices, four in-app message text sizes (in addition to Android font scaling), comfortable/compact inbox and conversation layout and live preview. Incoming bubbles remain neutral. Reset affects appearance only.
 - Notifications: existing text-message channel ID remains unchanged. The new warning category initially inherits the existing normal category's sound/vibration/importance; users can change each category in Android. Optional generic Spam review alerts default off and quiet. Warnings/preview controls remain on by default. Android owns actual sound, vibration, notification permission and lock-screen visibility. Mute applies to all categories.
 - Global message preview toggle and separate conversation hide-preview bit preserve old pinned/favorite/archive/mute flags; disabling previews hides name/body and quick reply from those notifications. Older active private message notifications are dismissed when privacy changes; call/reminder notifications are not canceled. A generic alert for a quarantined thread opens the Spam inbox without direct-reply actions.
@@ -631,7 +631,7 @@ Corrected the openConversation signature to support optional message and search 
 
 ## v0.6.7 — Message Web Links (December 19, 2026 · build 28)
 
-- Supported web addresses in SMS and MMS text/captions are underlined and open on tap. RelayLink prefers Chrome by its Android package name, regardless of the default browser, and falls back to Android's normal web handler if Chrome cannot open the address.
+- Supported web addresses in SMS and MMS text/captions are underlined and open on tap. DialSpace prefers Chrome by its Android package name, regardless of the default browser, and falls back to Android's normal web handler if Chrome cannot open the address.
 - HTTP/HTTPS links retain their scheme; detected bare domains use HTTPS. Detection is local via Android's web matcher, and no link is fetched automatically. Multiple links in the same bubble are independently tappable.
 - Message text, partial copy, search highlighting, attachment preview, the message text-size preference and normal inbox navigation remain in place. Links do not activate during bulk message selection or management.
 - No dependency or permission change. See TESTING-v0.6.7.md for on-device checks. Full Android build could not start because the Gradle distribution was unavailable.
@@ -643,13 +643,13 @@ Corrected the openConversation signature to support optional message and search 
 - Entering an existing recipient in New message immediately previews their previous messages; tap Open existing conversation (or keyboard Done) for the full thread. Multiple recipients remain editable for group MMS.
 - Full canonical phone-number matches use the SIM country or device locale rather than matching a final digit suffix. Group or conflicting recipient rows are not treated as one-to-one conversations.
 - Stored drafts, prefilled text and attachments survive opening a matching thread. The normal exact-thread check remains in place before sending.
-- When RelayLink is not the default SMS app, shortcuts hand off to the default messenger. No new permissions, dependencies, or SMS role changes. Existing MMS/RCS preview limitations are unchanged.
+- When DialSpace is not the default SMS app, shortcuts hand off to the default messenger. No new permissions, dependencies, or SMS role changes. Existing MMS/RCS preview limitations are unchanged.
 - See TESTING-v0.6.8.md. Static source and palette checks passed. The full Gradle build could not run (distribution host unreachable), and the Kotlin CLI is unavailable here.
 
 ## v0.6.9 — Default App Settings (December 21, 2026 · build 30)
 
 - Settings opens with a **Default apps** section, offering separate Phone and SMS role requests and live status indicators. Calling and Messaging subpages retain the same controls.
-- Both actions use the Android role chooser; RelayLink never changes default apps silently or claims the role before it is granted. Status refreshes on return, including after changes in Android Settings.
+- Both actions use the Android role chooser; DialSpace never changes default apps silently or claims the role before it is granted. Status refreshes on return, including after changes in Android Settings.
 - A separate SMS permission action appears if the SMS role is held but required permissions are missing. SMS role setup remains restricted to the existing debug/test-device implementation with the MMS/RCS risk warning. The release manifest is unchanged.
 - Manage Android defaults opens Android's default-app settings, including the ability to change either role back.
 - See TESTING-v0.6.9.md for checks. No dependency changes.
@@ -660,7 +660,7 @@ Corrected the openConversation signature to support optional message and search 
 - A number without history stays on the conversation screen with its name/number, no message bubbles, and the normal text/attachment composer. Opening the screen does not create a provider thread or message. The first incoming or sent message attaches the real thread.
 - Contact rows now have a text bubble where a valid text destination exists. If multiple valid numbers are saved, a number chooser displays their labels and numbers.
 - The New message button is still available from the Messages inbox, including group composition and prior-message previews. Notification thread navigation and external send-to intents keep their prior handling.
-- If RelayLink lacks SMS permissions or the SMS role, the direct conversation screen explains how to enable access instead of opening an unrelated composer. Opening the existing default messenger is an explicit alternative; native SMS remains debug/test-device-only.
+- If DialSpace lacks SMS permissions or the SMS role, the direct conversation screen explains how to enable access instead of opening an unrelated composer. Opening the existing default messenger is an explicit alternative; native SMS remains debug/test-device-only.
 - See TESTING-v0.6.10.md for regression checks. No dependency or permission changes.
 
 ## v0.6.11 — MMS Conversation Identity Fix (December 21, 2026 · build 32)

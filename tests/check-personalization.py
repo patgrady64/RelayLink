@@ -3,14 +3,14 @@ import re
 root = Path(__file__).resolve().parents[1]
 base = root/'app/src/main/java/com/pgdevhouse/callerlens'
 def read(name): return (base/name).read_text()
-main=read('MainActivity.kt'); call=read('CallActivity.kt'); ui=read('RelayLinkSettings.kt')
-theme=read('ui/theme/RelayLinkTheme.kt'); model=read('data/PersonalizationModel.kt'); store=read('data/PersonalizationStore.kt')
+main=read('MainActivity.kt'); call=read('CallActivity.kt'); ui=read('DialSpaceSettings.kt')
+theme=read('ui/theme/DialSpaceTheme.kt'); model=read('data/PersonalizationModel.kt'); store=read('data/PersonalizationStore.kt')
 repo=read('messaging/SmsRepository.kt'); notifications=read('messaging/NotificationPreferences.kt')
 message=read('messaging/MessageModel.kt'); messages=read('MessagesScreen.kt'); details=read('ConversationOrganizationUI.kt')
 assets=root/'app/src/main/assets/about'
 checks={
- 'Version 0.6.14 build 35': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 35','versionName = "0.6.14"')),
- 'Settings replaced with actual categories': 'RelayLinkSettings(' in main and all(f'"{x}"' in ui for x in ('Appearance','Calling','Messaging','Notifications','Privacy','About RelayLink')) and 'ProtectionEntryCard(onClick = onProtection)' in ui,
+ 'Version 0.6.15 build 36': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 36','versionName = "0.6.15"')),
+ 'Settings replaced with actual categories': 'DialSpaceSettings(' in main and all(f'"{x}"' in ui for x in ('Appearance','Calling','Messaging','Notifications','Privacy','About DialSpace')) and 'ProtectionEntryCard(onClick = onProtection)' in ui,
  'Settings retains setup and calling preferences': all(x in ui for x in ('onDefaultPhone','onPermissions','onFullScreen','onKeepScreenOn','onKeypadSearch','onVoicemail','DeepLookupSettings()')) and 'onDefaultPhone = {' in main,
  'Settings subpages support Android Back': 'BackHandler(enabled = page != SettingsSection.HOME)' in ui and 'SettingsSection.POLICY -> runCatching { SettingsSection.valueOf(policyParent)' in ui,
  'Legacy theme choice preserved': 'prefs.getBoolean("dark_mode", true)' in store and 'enumPreference(prefs.getString("theme_mode", null), legacy)' in store,
@@ -35,7 +35,7 @@ checks={
  'Warning and review notifications optional independent channels': 'ProtectionAction.REVIEW -> SPAM_REVIEW_CHANNEL' in repo and 'ProtectionAction.WARN -> SPAM_WARNING_CHANNEL' in repo and '!notificationSettings.warnings) return' in repo,
  'Review alert generic and routes to Spam': 'ProtectionAction.REVIEW -> "Spam inbox"' in repo and 'ProtectionAction.REVIEW -> "A conversation is ready to review"' in repo and 'putExtra(OPEN_SPAM, true)' in repo and 'showSpam = !sendTo && intent.getBooleanExtra(OPEN_SPAM, false)' in main,
  'Review alert no direct reply or mark read actions': 'preview != null && protection != ProtectionAction.REVIEW)' in repo,
- 'Hidden preview applies globally and individually': 'deliveryIssue || (global.previews && !hideForThread)' in model and 'notificationShowsPreview(notificationSettings, conversation.hidePreview, saveFailed)' in repo and '!showPreview -> "New message"' in repo and '!showPreview -> if (protection == ProtectionAction.WARN) "Possible spam" else "RelayLink"' in repo,
+ 'Hidden preview applies globally and individually': 'deliveryIssue || (global.previews && !hideForThread)' in model and 'notificationShowsPreview(notificationSettings, conversation.hidePreview, saveFailed)' in repo and '!showPreview -> "New message"' in repo and '!showPreview -> if (protection == ProtectionAction.WARN) "Possible spam" else "DialSpace"' in repo,
  'Hidden notifications do not offer quick reply': 'if (showPreview && mmsRecipients(replyAddress.orEmpty()) != null)' in repo,
  'Existing notification privacy and failure notices preserved': 'setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)' in repo and 'saveFailed -> "Switch to your normal messaging app and ask the sender to resend."' in repo,
  'Preview stored in new independent flag bit': '(if (hidePreview) 16 else 0)' in message and '(flags and 16) != 0' in message and 'val hidePreview: Boolean = false' in message,

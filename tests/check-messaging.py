@@ -28,7 +28,7 @@ checks = {
     'Contact and keypad text actions wired': 'onDismiss(); onText(phone.number)' in contact and 'openText(dialNumber)' in main,
     'Voicemail retained': 'selectedTab = HomeTab.VOICEMAIL' in main and 'VoicemailScreen(' in main,
     'Provider observer removed on disposal': 'unregisterContentObserver(observer)' in ui,
-    'Message preview private with redacted public version': 'setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)' in repo and '.setContentTitle("RelayLink").setContentText("New message")' in repo,
+    'Message preview private with redacted public version': 'setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)' in repo and '.setContentTitle("DialSpace").setContentText("New message")' in repo,
 }
 for label, ok in checks.items():
     assert ok, label

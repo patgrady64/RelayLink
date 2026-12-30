@@ -167,7 +167,7 @@ internal fun ContactsScreen(modifier: Modifier = Modifier, onCall: (String) -> U
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Contacts permission needed", style = MaterialTheme.typography.titleMedium)
-                    Text("Allow RelayLink to read your saved contacts. Contacts stay on your device.")
+                    Text("Allow DialSpace to read your saved contacts. Contacts stay on your device.")
                     Button(onClick = { permission.launch(Manifest.permission.READ_CONTACTS) }) { Text("Allow contacts") }
                     TextButton(onClick = { openContactIntent(context, Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }) { Text("Open app permissions") }
                 }

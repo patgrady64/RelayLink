@@ -156,7 +156,7 @@ internal fun MessagingLab(onClose: () -> Unit) {
         OutlinedButton(enabled = canSend && realRecipients && smsReady(context) && recipients?.size == 1 && media == null && body.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = { confirmSms = true }) { Text("Send real carrier SMS (test only)") }
         if (smsResult.isNotBlank()) Text(smsResult)
         Text("Carrier MMS experiment", style = MaterialTheme.typography.titleMedium)
-        Text("Test SIM only. Requires RelayLink to hold the SMS role and permissions. Native MMS and group conversations are experimental; carrier interoperability and full MMS delivery reports are unfinished. Keep your normal messaging app as default on your main phone.", color = MaterialTheme.colorScheme.error)
+        Text("Test SIM only. Requires DialSpace to hold the SMS role and permissions. Native MMS and group conversations are experimental; carrier interoperability and full MMS delivery reports are unfinished. Keep your normal messaging app as default on your main phone.", color = MaterialTheme.colorScheme.error)
         if (!smsReady(context)) Text("Native test role not active. You can still use all simulation features.")
         OutlinedButton(enabled = canSend && realRecipients && smsReady(context) && (media != null || (recipients?.size ?: 0) > 1) && !result.startsWith("Submitted"), modifier = Modifier.fillMaxWidth(), onClick = { confirm = true }) { Text("Send real carrier MMS (test only)") }
         if (result.isNotBlank()) Text(result)
