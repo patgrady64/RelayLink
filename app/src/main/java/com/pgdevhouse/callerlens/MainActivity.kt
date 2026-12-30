@@ -320,7 +320,16 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
             else -> dialNumber += digit
         }
     }
-    LaunchedEffect(callLogGranted, defaultDialer) {
+    var callLogRevision by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.DisposableEffect(callLogGranted) {
+        val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { callLogRevision++ }
+        }
+        if (callLogGranted) runCatching { context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, observer) }
+        onDispose { runCatching { context.contentResolver.unregisterContentObserver(observer) } }
+    }
+    var outcomeName by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(callLogGranted, defaultDialer, callLogRevision) {
         if (callLogGranted) {
             recentCallers = repository.recentCallers().filterNot { isCallerHidden(context, it) }
             callHistory = repository.callHistory()
@@ -659,14 +668,24 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                         if (!incomingInsights) {
                             item { SectionHeader("Recent calls", "Up to 300 calls from the last 30 days, newest first") }
                             item { OutlinedTextField(recentQuery, { recentQuery = it }, label = { Text("Search recent calls") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                            item {
+                                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    item { FilterChip(selected = outcomeName.isEmpty(), onClick = { outcomeName = "" }, label = { Text("All") }, colors = contactChipColors()) }
+                                    items(com.pgdevhouse.callerlens.data.CallOutcome.entries.filter { it.filterable }, key = { it.name }) { option ->
+                                        FilterChip(selected = outcomeName == option.name, onClick = { outcomeName = option.name }, label = { Text(option.label) }, colors = contactChipColors())
+                                    }
+                                }
+                            }
                             if (!callLogGranted) {
                                 item { EmptyStateCard("Call history permission needed", "Grant call-log access in Settings to see recent calls.") }
                             } else if (callHistory.isEmpty()) {
                                 item { EmptyStateCard("No recent calls", "Your call history will appear here.") }
                             } else {
-                                val filtered = callHistory.filter { recentQuery.isBlank() || (isUsablePhoneNumber(it.number, it.presentation) && (it.name.orEmpty().contains(recentQuery.trim(), true) || journalStore.profile(it.number).identityName.contains(recentQuery.trim(), true) || it.number.contains(recentQuery.trim(), true))) }
-                                if (filtered.isEmpty()) item { EmptyStateCard("No matching calls", "Try another name or number.") }
-                                items(filtered, key = { it.id }) { entry ->
+                                val filtered = callHistory.filter { (outcomeName.isEmpty() || com.pgdevhouse.callerlens.data.CallOutcome.of(it.type).name == outcomeName) && (recentQuery.isBlank() || (isUsablePhoneNumber(it.number, it.presentation) && (it.name.orEmpty().contains(recentQuery.trim(), true) || journalStore.profile(it.number).identityName.contains(recentQuery.trim(), true) || it.number.contains(recentQuery.trim(), true)))) }
+                                if (filtered.isEmpty()) item { EmptyStateCard("No matching calls", "Try another name, number or filter.") }
+                                filtered.groupBy { callDayLabel(it.date) }.forEach { (day, dayCalls) ->
+                                item(key = "day-$day") { Text(day, style = MaterialTheme.typography.titleSmall) }
+                                items(dayCalls, key = { it.id }) { entry ->
                                     val saved = remember(entry.id, entry.date, journalRevision) { journalStore.entryFor(entry) }
                                     val remembered = remember(entry.number, entry.presentation, journalRevision) { if (isUsablePhoneNumber(entry.number, entry.presentation)) journalStore.profile(entry.number).identityName else "" }
                                     val allowed = isUsablePhoneNumber(entry.number, entry.presentation)
@@ -692,6 +711,7 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
                                         openContactIntent(context, Intent(Intent.ACTION_INSERT).setType(ContactsContract.Contacts.CONTENT_TYPE)
                                             .putExtra(ContactsContract.Intents.Insert.PHONE, entry.number))
                                     })
+                                }
                                 }
                             }
                         } else {
@@ -759,35 +779,29 @@ private fun MainActivity.RelayLinkHome(initialNumber: String, journalRequest: In
 
 @Composable
 private fun CallHistoryCard(entry: CallHistoryEntry, rememberedName: String, contactName: String?, directoryName: String?, hasNote: Boolean, markedSpam: Boolean, onToggleSpam: () -> Unit, onLookup: () -> Unit, onJournal: () -> Unit, onProfile: () -> Unit, onCall: () -> Unit, onText: () -> Unit, onAdd: () -> Unit) {
-    val label = when (entry.type) {
-        CallLog.Calls.OUTGOING_TYPE -> "Outgoing"
-        CallLog.Calls.INCOMING_TYPE -> "Incoming"
-        CallLog.Calls.MISSED_TYPE -> "Missed"
-        CallLog.Calls.REJECTED_TYPE -> "Rejected"
-        CallLog.Calls.BLOCKED_TYPE -> "Blocked"
-        CallLog.Calls.VOICEMAIL_TYPE -> "Voicemail"
-        else -> "Other call"
-    }
+    val outcome = com.pgdevhouse.callerlens.data.CallOutcome.of(entry.type)
+    var expanded by rememberSaveable(entry.id) { mutableStateOf(false) }
     val callable = entry.presentation == android.telecom.TelecomManager.PRESENTATION_ALLOWED && isUsablePhoneNumber(entry.number)
     val logName = meaningfulCallerName(entry.name, entry.number)
     val personalName = meaningfulCallerName(rememberedName, entry.number)
     val shownName = contactName ?: logName ?: personalName ?: directoryName
     val canLookup = canLookUpRecentCaller(entry.number, callable)
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+    Card(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         Column {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CallOutcomeIcon(outcome)
             Column(Modifier.weight(1f)) {
                 Text(if (callable) shownName ?: formatPhoneNumber(entry.number) else fallbackCallerName(entry.presentation), style = MaterialTheme.typography.titleMedium)
                 if (callable && shownName != null) Text(formatPhoneNumber(entry.number) + if (logName == null && contactName == null) { if (personalName != null) " · Name you saved" else " · © OpenStreetMap contributors (unverified)" } else "", style = MaterialTheme.typography.bodySmall)
                 if (markedSpam) Text("Marked as spam by you", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
-                Text("$label • ${formatLastCall(entry.date)}${if (entry.duration > 0) " • ${durationLabel(entry.duration)}" else ""}", style = MaterialTheme.typography.bodySmall,
-                    color = if (entry.type == CallLog.Calls.MISSED_TYPE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${outcome.label} • ${formatLastCall(entry.date)}${if (entry.duration > 0) " • ${durationLabel(entry.duration)}" else ""}", style = MaterialTheme.typography.bodySmall,
+                    color = outcomeColor(outcome))
             }
             if (callable && logName == null && contactName == null) IconButton(onClick = onAdd) { Icon(Icons.Default.PersonAdd, "Add number to contacts") }
             if (callable && smsDestination(entry.number) != null) FilledTonalIconButton(onClick = onText) { Icon(Icons.Default.Message, "Text this number") }
             IconButton(onClick = onCall, enabled = callable) { Icon(Icons.Default.Call, "Call back") }
         }
-        if (callable) Row(
+        if (expanded && callable) Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -806,7 +820,7 @@ private fun CallHistoryCard(entry: CallHistoryEntry, rememberedName: String, con
                 }
             }
         }
-        if (canLookup) {
+        if (expanded && canLookup) {
             OutlinedButton(onClick = onLookup, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))

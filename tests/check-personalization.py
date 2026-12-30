@@ -9,7 +9,7 @@ repo=read('messaging/SmsRepository.kt'); notifications=read('messaging/Notificat
 message=read('messaging/MessageModel.kt'); messages=read('MessagesScreen.kt'); details=read('ConversationOrganizationUI.kt')
 assets=root/'app/src/main/assets/about'
 checks={
- 'Version 0.6.13 build 34': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 34','versionName = "0.6.13"')),
+ 'Version 0.6.14 build 35': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 35','versionName = "0.6.14"')),
  'Settings replaced with actual categories': 'RelayLinkSettings(' in main and all(f'"{x}"' in ui for x in ('Appearance','Calling','Messaging','Notifications','Privacy','About RelayLink')) and 'ProtectionEntryCard(onClick = onProtection)' in ui,
  'Settings retains setup and calling preferences': all(x in ui for x in ('onDefaultPhone','onPermissions','onFullScreen','onKeepScreenOn','onKeypadSearch','onVoicemail','DeepLookupSettings()')) and 'onDefaultPhone = {' in main,
  'Settings subpages support Android Back': 'BackHandler(enabled = page != SettingsSection.HOME)' in ui and 'SettingsSection.POLICY -> runCatching { SettingsSection.valueOf(policyParent)' in ui,

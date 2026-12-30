@@ -124,14 +124,24 @@ internal class SmsRepository(private val context: Context) {
             for ((id, recipientIds) in recipientsByThread) {
                 val resolved = resolveCanonicalRecipients(recipientIds) { recipientId ->
                     if (cache.containsKey(recipientId)) cache[recipientId] else {
-                        val value = runCatching {
-                            resolver.query(ContentUris.withAppendedId(canonicalUri, recipientId), null, null, null, null)?.use { c ->
-                                // Require the actual address column, not an ID or
-                                // an arbitrary first column on an OEM cursor.
-                                val column = c.getColumnIndex("address")
-                                if (column >= 0 && c.moveToFirst() && !c.isNull(column)) c.getString(column).takeIf { !c.moveToNext() } else null
-                            }
-                        }.getOrNull()
+                        // OEM providers differ: some expose the singular item URI,
+                        // others only the canonical-addresses collection.
+                        val value = sequenceOf(
+                            Triple(ContentUris.withAppendedId(canonicalUri, recipientId), null, null),
+                            Triple(Uri.parse("content://mms-sms/canonical-addresses"), "_id=?", arrayOf(recipientId.toString()))
+                        ).mapNotNull { (uri, selection, args) ->
+                            runCatching {
+                                resolver.query(uri, null, selection, args, null)?.use { c ->
+                                    val column = c.getColumnIndex("address")
+                                    val idColumn = c.getColumnIndex("_id")
+                                    if (column >= 0 && c.moveToFirst() && !c.isNull(column) &&
+                                        (if (selection != null) idColumn >= 0 && c.getLong(idColumn) == recipientId
+                                         else idColumn < 0 || c.getLong(idColumn) == recipientId)) {
+                                        c.getString(column).takeIf { !c.moveToNext() }
+                                    } else null
+                                }
+                            }.getOrNull()?.let(::smsDestination)
+                        }.firstOrNull()
                         cache[recipientId] = value
                         value
                     }

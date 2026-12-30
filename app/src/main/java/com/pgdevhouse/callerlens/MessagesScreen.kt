@@ -351,7 +351,7 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
     fun name(number: String) = messageSenderLabel(number, if (contactAccess) contactNames[number] else null)
     fun conversationName(number: String): String {
         val people = mmsRecipients(number)
-        return if (people != null && people.size > 1) people.joinToString(", ") { name(it) } else if (number.isBlank()) "Unresolved MMS conversation" else name(number)
+        return if (people != null && people.size > 1) people.joinToString(", ") { name(it) } else if (number.isBlank()) "Conversation" else name(number)
     }
     fun settings(id: Long) = preferences[id] ?: ConversationSettings()
     fun updatePreferences(ids: Set<Long>, change: (ConversationSettings) -> ConversationSettings) {
@@ -365,7 +365,7 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
     fun clearThreadSearch() { threadSearchOpen = false; threadQuery = ""; highlightedKey = null; jumpTarget = null }
     fun jumpTo(message: SmsRow) { jumpTarget = message.stableKey; highlightedKey = message.stableKey; jumpRequest++ }
     val current = threads.firstOrNull { it.threadId == thread }
-    val destination = current?.address ?: address
+    val destination = if (thread > 0) current?.address.orEmpty() else address
     LaunchedEffect(current?.address, thread) { if (thread > 0 && current != null) address = current.address }
     val messages = remember(rows, thread) {
         // A negative ID is an empty conversation, not the provider's orphan rows.
@@ -435,18 +435,22 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
     // Some providers publish MMS recipient records just after the message
     // itself, without a separate notification. Retry briefly on unresolved
     // history only; cancel when leaving or resolving the conversation.
-    LaunchedEffect(fixedRecipient, thread, address, ready) {
+    var lookupAttempt by remember { mutableIntStateOf(0) }
+    var lookupExhausted by remember(thread, destination, lookupAttempt) { mutableStateOf(false) }
+    LaunchedEffect(fixedRecipient, thread, destination, ready, lookupAttempt) {
         if (!ready || (!fixedRecipient && thread <= 0)) return@LaunchedEffect
-        repeat(2) {
-            delay(1000L)
+        for (wait in listOf(500L, 1500L, 3000L, 5000L)) {
+            delay(wait)
             val unresolved = if (fixedRecipient && thread <= 0) {
                 rows.any { it.threadId > 0 && it.mediaKey?.startsWith("mms:") == true && it.address.isBlank() }
             } else {
-                address.isBlank() && rows.any { it.threadId == thread && it.mediaKey?.startsWith("mms:") == true && it.address.isBlank() }
+                mmsRecipients(destination) == null
             }
             if (!unresolved) return@LaunchedEffect
-            if (ready && loadedRevision == revision && !loadError && !sending && !preparing && !managementBusy) revision++
+            if (ready && !loading && !sending && !preparing && !managementBusy) revision++
         }
+        delay(1500L) // Let the last refresh land before reporting failure.
+        lookupExhausted = true
     }
     fun updateRecipient(value: String) { pendingDirectAddress = null; address = value; error = null }
     fun updateBody(value: String) { body = value; drafts.put(thread, value) }
@@ -1021,9 +1025,12 @@ internal fun MessagesScreen(modifier: Modifier = Modifier, request: MessageReque
                 }
             }
             if ((mmsRecipients(destination)?.size ?: 0) > 1) Text("Group MMS · replies go to all participants", style = MaterialTheme.typography.labelSmall)
-            if (thread > 0 && mmsRecipients(destination) == null) {
-                Text("Recipients could not be verified. Replies are disabled.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                TextButton(enabled = !sending && !preparing && !managementBusy, onClick = { revision++ }) { Text("Retry recipient lookup") }
+            if (thread > 0) {
+                val state = recipientState(destination, current != null, messages, lookupExhausted, directNumberKey)
+                state.message?.let { Text(it, color = if (state == RecipientState.CONFLICT) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                if (state == RecipientState.CONFLICT || state == RecipientState.UNRESOLVED) {
+                    TextButton(enabled = !sending && !preparing && !managementBusy, onClick = { lookupAttempt++; revision++ }) { Text("Retry recipient lookup") }
+                }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilledTonalIconButton(enabled = !managementBusy && !sending && !preparing && !resolvingShortcut && attachments.size < 4, onClick = { photoPicker.launch(arrayOf("image/*")) }) { Icon(Icons.Default.Add, "Attach photo") }

@@ -17,7 +17,7 @@ assert 'rootProject.name = "RelayLink"' in (root / "settings.gradle.kts").read_t
 build = (app / "build.gradle.kts").read_text()
 assert 'applicationId = "com.pgdevhouse.callerlens"' in build
 assert 'namespace = "com.pgdevhouse.callerlens"' in build
-assert 'versionCode = 34' in build and 'versionName = "0.6.13"' in build
+assert 'versionCode = 35' in build and 'versionName = "0.6.14"' in build
 assert any(s.attrib[android+"name"] == ".telecom.CallerLensInCallService"
            for s in manifest.findall("application/service"))
 assert "class CallerLensInCallService : RelayLinkInCallService()" in (source / "telecom/RelayLinkInCallService.kt").read_text()

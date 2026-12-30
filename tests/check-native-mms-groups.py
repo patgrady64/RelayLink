@@ -18,7 +18,7 @@ debug = ET.parse(root/'app/src/debug/AndroidManifest.xml').getroot()
 main = ET.parse(root/'app/src/main/AndroidManifest.xml').getroot()
 a = '{http://schemas.android.com/apk/res/android}'
 checks = {
-    'Version 0.6.13 build 34': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 34','versionName = "0.6.13"')),
+    'Version 0.6.14 build 35': all(x in (root/'app/build.gradle.kts').read_text() for x in ('versionCode = 35','versionName = "0.6.14"')),
     'Native inbox and outbox insert explicit message box, type, date, thread': all(x in native for x in ('Telephony.Mms.Outbox.CONTENT_URI','Telephony.Mms.Inbox.CONTENT_URI','put("msg_box"','put("m_type"','put("date", date / 1000L)','put("thread_id", thread)')),
     'Native parts and address tables written': 'child(id, "addr")' in native and 'child(id, "part")' in native and 'openOutputStream(partUri)' in native and 'put("text", part.bytes.toString' in native,
     'Native message and all parts rolled back on insertion error': 'resolver.delete(row(id), null, null)' in native and 'throw e' in native,
@@ -34,7 +34,7 @@ checks = {
     'Group routing requires confirmed own number and removes only self': 'val own = self?.let(key) ?: return null' in model and 'to.none { key(it) == own }' in model and 'to.filter { key(it) != own }' in model,
     'SIM-specific identity is optional and excluded from backup': 'sim:$sub' in native and all('caller_lens_mms_identity.xml' in (root/'app/src/main/res/xml'/f).read_text() for f in ('backup_rules.xml','data_extraction_rules.xml')),
     'Group MMS sends one PDU to all recipients and uses group thread': 'encodeMms(recipients, body, media, id)' in transport and 'getOrCreateThreadId(context, recipients.toSet())' in transport and 'sendMultipartTextMessage' not in transport,
-    'UI verifies existing thread matches the exact participant set': '== verifiedThread' in ui and 'if (sourceThread > 0) sourceThread else directHistory?.threadId' in ui and 'recipients.toSet()' in ui and 'Replies are disabled' in ui,
+    'UI verifies existing thread matches the exact participant set': '== verifiedThread' in ui and 'if (sourceThread > 0) sourceThread else directHistory?.threadId' in ui and 'recipients.toSet()' in ui and 'recipientState(destination' in ui,
     'Group details and per-sender bubble labels': 'Text("Participants"' in organization and 'Text(name(message.sender)' in ui,
     'Picker supports up to four photos with shared budget and explicit send': 'OpenMultipleDocuments()' in ui and 'attachments.size + uris.size <= 4' in ui and 'MMS_MAX_BYTES - 8_000' in ui and 'buffer.size() <= budget' in photo,
     'Gallery has full-screen dialog, swipe, and bounded zoom': 'DialogProperties(usePlatformDefaultWidth = false)' in ui and 'HorizontalPager(' in ui and 'coerceIn(1f, 4f)' in ui,
