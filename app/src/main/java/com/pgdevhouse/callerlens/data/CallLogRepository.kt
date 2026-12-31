@@ -17,7 +17,8 @@ data class NumberStats(
     val answered: Int = 0,
     val blocked: Int = 0,
     val lastCallMillis: Long? = null,
-    val days: Int = 7
+    val days: Int = 7,
+    val lastCallType: Int? = null
 )
 
 data class RecentCaller(
@@ -45,16 +46,15 @@ class CallLogRepository(private val context: Context) {
         var answered = 0
         var blocked = 0
         var lastCall: Long? = null
+        var lastType: Int? = null
 
         val projection = arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE)
-        val selection = "${CallLog.Calls.DATE} >= ?"
-        val args = arrayOf(cutoff.toString())
 
         context.contentResolver.query(
             CallLog.Calls.CONTENT_URI,
             projection,
-            selection,
-            args,
+            null,
+            null,
             "${CallLog.Calls.DATE} DESC"
         )?.use { cursor ->
             val numberIndex = cursor.getColumnIndexOrThrow(CallLog.Calls.NUMBER)
@@ -64,6 +64,18 @@ class CallLogRepository(private val context: Context) {
             while (cursor.moveToNext()) {
                 val rowNumber = cursor.getString(numberIndex) ?: continue
                 if (normalizedPhoneKey(rowNumber) != targetKey) continue
+
+                // Older calls only supply the "last call" date; they aren't counted.
+                val date = cursor.getLong(dateIndex)
+                if (date < cutoff) {
+                    val type = cursor.getInt(typeIndex)
+                    if (lastCall == null && type in listOf(CallLog.Calls.INCOMING_TYPE, CallLog.Calls.MISSED_TYPE,
+                            CallLog.Calls.REJECTED_TYPE, CallLog.Calls.BLOCKED_TYPE)) {
+                        lastCall = date
+                        lastType = type
+                    }
+                    continue
+                }
 
                 when (cursor.getInt(typeIndex)) {
                     CallLog.Calls.INCOMING_TYPE -> {
@@ -85,12 +97,14 @@ class CallLogRepository(private val context: Context) {
                     else -> continue
                 }
 
-                val date = cursor.getLong(dateIndex)
-                if (lastCall == null || date > lastCall!!) lastCall = date
+                if (lastCall == null || date > lastCall!!) {
+                    lastCall = date
+                    lastType = cursor.getInt(typeIndex)
+                }
             }
         }
 
-        NumberStats(total, missed, rejected, answered, blocked, lastCall, days)
+        NumberStats(total, missed, rejected, answered, blocked, lastCall, days, lastType)
     }
 
     suspend fun recentCallers(days: Int = 30, limit: Int = 100): List<RecentCaller> = withContext(Dispatchers.IO) {

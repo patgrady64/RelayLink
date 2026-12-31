@@ -11,7 +11,6 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.TelecomManager
-import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import com.pgdevhouse.callerlens.CallActivity
@@ -195,8 +194,7 @@ open class DialSpaceInCallService : InCallService() {
         val hangUpIntent = actionPendingIntent(CallActionReceiver.ACTION_HANG_UP, 14)
 
         val frequencyHeadline = if (isIncoming && isRinging && stats != null) {
-            val liveCount = stats.total + 1
-            "$liveCount ${if (liveCount == 1) "call" else "calls"} in the last 7 days"
+            "${stats.total} ${if (stats.total == 1) "call" else "calls"} in the last 7 days"
         } else null
 
         // Keep the caller identity on line 1 by itself. The frequency starts on
@@ -284,24 +282,11 @@ open class DialSpaceInCallService : InCallService() {
     }
 
     private fun buildRecentHistoryText(stats: NumberStats): String {
-        val last = stats.lastCallMillis?.let { "Last: ${formatRelativeCallTime(it)}" } ?: "No earlier calls in 7 days"
-        val breakdown = buildList {
-            if (stats.missed > 0) add("${stats.missed} missed")
-            if (stats.rejected > 0) add("${stats.rejected} rejected")
-            if (stats.answered > 0) add("${stats.answered} answered")
-            if (stats.blocked > 0) add("${stats.blocked} blocked")
-        }.joinToString(" · ")
-
-        return if (breakdown.isBlank()) last else "$last · $breakdown"
-    }
-
-    private fun formatRelativeCallTime(timeMillis: Long): String {
-        return DateUtils.getRelativeTimeSpanString(
-            timeMillis,
-            System.currentTimeMillis(),
-            DateUtils.MINUTE_IN_MILLIS,
-            DateUtils.FORMAT_ABBREV_RELATIVE
-        ).toString()
+        val last = stats.lastCallMillis ?: return "No earlier calls from this number"
+        val date = java.text.SimpleDateFormat("MM/dd/yyyy", java.util.Locale.US).format(java.util.Date(last))
+        val time = java.text.SimpleDateFormat("h:mma", java.util.Locale.US).format(java.util.Date(last))
+        val outcome = stats.lastCallType?.let { " - ${com.pgdevhouse.callerlens.data.CallOutcome.of(it).label}" }.orEmpty()
+        return "Last Call $date at ${time.lowercase(java.util.Locale.US)}$outcome"
     }
 
     private fun startNotificationWatchdog() {
